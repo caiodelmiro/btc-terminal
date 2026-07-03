@@ -1,0 +1,3982 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BTC Live Terminal</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#090c10;--s1:#0e1318;--s2:#141a21;
+  --bd:rgba(255,255,255,0.07);--txt:#e8edf2;--mt:#4e5a66;
+  --ac:#f7931a;--acd:rgba(247,147,26,0.14);
+  --gn:#00e49f;--gnd:rgba(0,228,159,0.1);
+  --rd:#ff4d6a;--rdd:rgba(255,77,106,0.1);
+  --bl:#4a9eff;--bld:rgba(74,158,255,0.1);
+  --yw:#ffd84d;--ywd:rgba(255,216,77,0.12);
+  --mo:'DM Mono',monospace;--dp:'Syne',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:var(--mo);font-size:13px;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.022) 2px,rgba(0,0,0,0.022) 4px);pointer-events:none;z-index:999}
+
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid var(--bd);position:sticky;top:0;background:var(--bg);z-index:100}
+.logo{font-family:var(--dp);font-size:12px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--ac)}
+.logo em{color:var(--mt);font-style:normal;font-weight:400}
+.hdr-r{display:flex;align-items:center;gap:14px}
+.dot{display:flex;align-items:center;gap:7px;font-size:10px;letter-spacing:.12em;color:var(--mt)}
+.dot::before{content:'';width:7px;height:7px;border-radius:50%;flex-shrink:0;background:var(--gn);box-shadow:0 0 6px var(--gn);animation:pulse 2s ease-in-out infinite}
+.dot.ld::before{background:var(--ac);box-shadow:0 0 6px var(--ac)}
+.dot.er::before{background:var(--rd);box-shadow:none;animation:none}
+.last-tick{font-size:10px;color:var(--mt)}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(0,228,159,.5)}50%{opacity:.7;box-shadow:0 0 0 6px rgba(0,228,159,0)}}
+
+.tkw{overflow:hidden;background:var(--s1);border-bottom:1px solid var(--bd);padding:7px 0;white-space:nowrap}
+.tki{display:inline-block;animation:tk 60s linear infinite}
+.tki:hover{animation-play-state:paused}
+@keyframes tk{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tp{display:inline-block;margin:0 26px;font-size:11px;color:var(--mt)}
+.tp strong{color:var(--txt);font-weight:500}
+.up{color:var(--gn)}.dn{color:var(--rd)}
+
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--bd)}
+.cell{background:var(--bg);padding:20px 24px;overflow:visible;min-width:0}
+.lbl{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--mt);margin-bottom:14px}
+
+/* PRICE CELL — responsive font, nunca corta */
+.pbig{font-family:var(--dp);font-size:clamp(22px,3.5vw,40px);font-weight:800;line-height:1.05;letter-spacing:-.02em;margin-bottom:3px;transition:color .3s;word-break:break-all;overflow-wrap:anywhere}
+.pbig.fu{color:var(--gn)}.pbig.fd{color:var(--rd)}
+.pbrl{font-family:var(--dp);font-size:clamp(13px,1.6vw,17px);font-weight:600;color:var(--mt);margin-bottom:8px;word-break:break-all}
+.badge{font-size:11px;padding:3px 9px;border-radius:3px;font-weight:500;letter-spacing:.04em}
+.badge.up{background:var(--gnd);color:var(--gn)}.badge.dn{background:var(--rdd);color:var(--rd)}.badge.nt{background:var(--bld);color:var(--bl)}
+.spkwrap{margin-top:12px}
+#spk{width:100%;height:44px}
+.row3{display:flex;gap:16px;margin-top:10px}
+.sm-lbl{font-size:10px;color:var(--mt);margin-bottom:3px}
+.sm-val{font-size:13px;font-weight:500}
+
+.fbig{font-family:var(--dp);font-size:30px;font-weight:700;line-height:1;margin-bottom:4px}
+.frtrack{height:4px;background:var(--s2);border-radius:2px;margin:14px 0 5px;position:relative}
+.frfill{height:100%;border-radius:2px;transition:width .6s,background .4s;min-width:2px;position:absolute;left:0;top:0}
+.frlbls{display:flex;justify-content:space-between;font-size:10px;color:var(--mt)}
+.mg2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.ms{background:var(--s1);border-radius:4px;padding:10px 12px}
+.ms-lbl{font-size:10px;color:var(--mt);text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px}
+.ms-val{font-size:14px;font-weight:500}
+
+.ob{font-family:var(--dp);font-size:20px;font-weight:700;line-height:1;margin-bottom:4px}
+.mr{margin-bottom:14px}
+.ml{font-size:10px;color:var(--mt);margin-bottom:4px;text-transform:uppercase;letter-spacing:.1em}
+.dttrack{height:3px;background:var(--s2);border-radius:2px;overflow:hidden;margin-bottom:4px}
+.dtfill{height:100%;background:var(--ac);border-radius:2px;transition:width .8s}
+.sep{border:none;border-top:1px solid var(--bd);margin:12px 0}
+.errtag{font-size:10px;color:var(--rd);margin-top:6px;display:none;line-height:1.5}
+
+/* CHART */
+.chart-section{background:var(--bg);border-top:1px solid var(--bd);padding-bottom:4px}
+.chart-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 24px 8px;flex-wrap:wrap;gap:8px}
+.chart-title{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--mt)}
+.chart-legend{display:flex;align-items:center;gap:14px;font-size:10px;color:var(--mt)}
+.chart-legend span{display:flex;align-items:center;gap:5px}
+.chart-legend b{display:inline-block;width:18px;height:2px;border-radius:1px}
+.tf-btns{display:flex;gap:4px;flex-wrap:wrap}
+.tf-btn{background:none;border:1px solid var(--bd);color:var(--mt);font-family:var(--mo);font-size:11px;padding:4px 10px;border-radius:3px;cursor:pointer;transition:all .15s;letter-spacing:.04em}
+.tf-btn:hover{border-color:var(--ac);color:var(--ac)}
+.tf-btn.active{background:var(--acd);border-color:var(--ac);color:var(--ac)}
+/* chart scroll wrapper */
+.chart-scroll-wrap{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.chart-scroll-wrap::-webkit-scrollbar{height:7px}
+.chart-scroll-wrap::-webkit-scrollbar-track{background:var(--s2)}
+.chart-scroll-wrap::-webkit-scrollbar-thumb{background:var(--mt);border-radius:3px;cursor:pointer}
+.chart-scroll-wrap::-webkit-scrollbar-thumb:hover{background:var(--ac)}
+#chartWrap{position:relative;padding:0 0 4px}
+#chartCanvas{display:block;cursor:crosshair}
+#chartCanvas{display:block}
+.chart-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mt);font-size:12px;pointer-events:none}
+.chart-overlay.hidden{display:none}
+.chart-tip{position:absolute;background:var(--s1);border:1px solid var(--bd);border-radius:4px;padding:8px 12px;font-size:11px;pointer-events:none;display:none;z-index:20;white-space:nowrap;line-height:1.9;top:12px}
+
+/* PRESSURE SECTION */
+.press-section{background:var(--bg);border-top:1px solid var(--bd);padding:20px 24px}
+.press-inner{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.press-left{flex:1;min-width:260px}
+.press-right{flex:1;min-width:260px}
+.press-bar-wrap{height:54px;display:flex;border-radius:4px;overflow:hidden;margin:10px 0 6px}
+.pb-buy{background:rgba(0,228,159,0.12);display:flex;align-items:center;justify-content:center;transition:width 1.4s ease;min-width:40px;border-right:2px solid var(--bg)}
+.pb-sell{background:rgba(255,77,106,0.12);display:flex;align-items:center;justify-content:center;flex:1;min-width:40px}
+.pb-buy-lbl{font-family:var(--dp);font-size:14px;font-weight:700;color:var(--gn);white-space:nowrap;padding:0 8px}
+.pb-sell-lbl{font-family:var(--dp);font-size:14px;font-weight:700;color:var(--rd);white-space:nowrap;padding:0 8px}
+.press-legend{display:flex;justify-content:space-between;font-size:10px;color:var(--mt)}
+.press-signal{font-family:var(--dp);font-size:13px;font-weight:700;letter-spacing:.04em;margin-top:6px;padding:6px 10px;border-radius:3px}
+.press-signal.buy{color:var(--gn);background:rgba(0,228,159,0.07)}
+.press-signal.sell{color:var(--rd);background:rgba(255,77,106,0.07)}
+.press-signal.neu{color:var(--yw);background:rgba(255,216,77,0.07)}
+.press-stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.pst{background:var(--s1);border-radius:4px;padding:9px 12px}
+.pst-lbl{font-size:10px;color:var(--mt);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px}
+.pst-val{font-size:13px;font-weight:500}
+.pst-val.pos{color:var(--gn)}.pst-val.neg{color:var(--rd)}.pst-val.neu{color:var(--yw)}
+.press-winner{font-family:var(--dp);font-size:18px;font-weight:800;margin-bottom:4px;margin-top:2px}
+.press-sub{font-size:11px;color:var(--mt);line-height:1.6}
+
+/* FORECAST */
+.forecast-section{border-top:1px solid var(--bd)}
+.forecast-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:1px;background:var(--bd)}
+.forecast-cell{background:var(--bg);padding:20px 24px}
+.fc-period{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--mt);margin-bottom:12px}
+.fc-dir{font-family:var(--dp);font-size:22px;font-weight:800;text-transform:uppercase;margin-bottom:4px}
+.fc-dir.up{color:var(--gn)}.fc-dir.dn{color:var(--rd)}.fc-dir.flat{color:var(--yw)}
+.fc-range{font-size:13px;margin-bottom:10px;color:var(--txt)}
+.fc-range span{color:var(--mt);font-size:11px}
+.fc-prob-bar{height:4px;background:var(--s2);border-radius:2px;margin-bottom:5px;overflow:hidden}
+.fc-prob-fill{height:100%;border-radius:2px;transition:width .8s}
+.fc-meta{font-size:10px;color:var(--mt);line-height:1.7}
+.fc-methods{font-size:10px;color:var(--mt);margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}
+.fc-methods strong{color:var(--txt);font-weight:500}
+.fc-disc{font-size:10px;color:var(--mt);padding:12px 24px;border-top:1px solid var(--bd);opacity:.7}
+
+/* BOTTOM */
+.bgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--bd);border-top:1px solid var(--bd)}
+.news-cell{grid-column:1/3;min-height:300px}
+.bias-cell{grid-column:3}
+.nl{display:flex;flex-direction:column}
+.ni{display:flex;gap:14px;padding:10px 5px;border-bottom:1px solid var(--bd);border-radius:3px;transition:background .12s;animation:fi .3s ease both}
+.ni:last-child{border-bottom:none}
+.ni:hover{background:var(--s1)}
+.nt2{font-size:10px;color:var(--mt);white-space:nowrap;padding-top:2px;min-width:38px}
+.nb{flex:1;min-width:0}
+.ntit{font-family:var(--dp);font-size:13px;font-weight:600;line-height:1.3;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nsrc{font-size:10px;color:var(--mt)}
+.sent{font-size:10px;padding:1px 7px;border-radius:2px;font-weight:500;letter-spacing:.05em;text-transform:uppercase}
+.sent.bullish{background:var(--gnd);color:var(--gn)}.sent.bearish{background:var(--rdd);color:var(--rd)}.sent.neutral{background:rgba(255,255,255,.05);color:var(--mt)}
+.nl-msg{padding:32px 0;text-align:center;color:var(--mt);font-size:12px}
+@keyframes fi{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+
+.bwrap{display:flex;flex-direction:column;align-items:center;padding:6px 0 14px}
+.bdir{font-family:var(--dp);font-size:26px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px}
+.bdir.long{color:var(--gn)}.bdir.short{color:var(--rd)}.bdir.neutro{color:var(--yw)}
+.bsub{font-size:11px;color:var(--mt);margin-bottom:2px;text-align:center}
+.rw{position:relative;width:90px;height:90px;margin:12px auto}
+.rw svg{width:100%;height:100%;transform:rotate(-90deg)}
+.rbg{fill:none;stroke:var(--s2);stroke-width:6}
+.rfg{fill:none;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 1s ease,stroke .5s}
+.rc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.rpct{font-family:var(--dp);font-size:19px;font-weight:700;line-height:1}
+.rpcl{font-size:9px;color:var(--mt);letter-spacing:.1em;text-transform:uppercase}
+.factors{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.flbl{font-size:10px;color:var(--mt);letter-spacing:.12em;text-transform:uppercase;margin-bottom:3px}
+.fr2{display:flex;justify-content:space-between;align-items:center;font-size:11px}
+.fn{color:var(--mt)}.fv{font-weight:500}
+.fv.pos{color:var(--gn)}.fv.neg{color:var(--rd)}.fv.neu{color:var(--yw)}
+.fbw{height:3px;background:var(--s2);border-radius:2px;overflow:hidden;margin-top:6px}
+.fbi{height:100%;border-radius:2px;transition:width .8s}
+.disc{margin-top:12px;padding-top:10px;border-top:1px solid var(--bd);font-size:10px;color:var(--mt);line-height:1.6}
+
+/* CURRENCY TOGGLE */
+.cur-toggle{display:flex;align-items:center;background:var(--s2);border:1px solid var(--bd);border-radius:4px;overflow:hidden}
+.cur-btn{font-family:var(--mo);font-size:10px;font-weight:600;letter-spacing:.12em;padding:5px 13px;border:none;background:none;color:var(--mt);cursor:pointer;transition:all .15s;white-space:nowrap;line-height:1}
+.cur-btn:hover{color:var(--txt)}
+.cur-btn.active{background:var(--acd);color:var(--ac)}
+.cur-btn:first-child{border-right:1px solid var(--bd)}
+/* mode indicator on price cell */
+.mode-tag{display:inline-block;font-size:9px;letter-spacing:.14em;text-transform:uppercase;padding:2px 6px;border-radius:2px;background:var(--acd);color:var(--ac);margin-left:8px;vertical-align:middle}
+
+/* SIMULADOR DE COMPRA */
+.sim-block{background:var(--s1);border-bottom:2px solid var(--ac);padding:16px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.sim-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mt);white-space:nowrap}
+.sim-input-wrap{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--bd);border-radius:4px;padding:0 12px;transition:border-color .15s;flex-shrink:0}
+.sim-input-wrap:focus-within{border-color:var(--ac)}
+.sim-currency{font-size:12px;color:var(--ac);font-weight:600;font-family:var(--mo)}
+.sim-input{background:none;border:none;color:var(--txt);font-family:var(--dp);font-size:22px;font-weight:700;width:160px;outline:none;padding:8px 0;text-align:right}
+.sim-input::placeholder{color:var(--mt)}
+.sim-results{display:flex;gap:14px;flex-wrap:wrap;flex:1}
+.sim-card{background:var(--bg);border:1px solid var(--bd);border-radius:4px;padding:10px 16px;min-width:140px;flex:1;transition:border-color .3s}
+.sim-card.active-buy{border-color:var(--gn)}
+.sim-card-lbl{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--mt);margin-bottom:5px}
+.sim-card-main{font-family:var(--dp);font-size:17px;font-weight:700;line-height:1.1;transition:color .3s}
+.sim-card-main.pos{color:var(--gn)}
+.sim-card-sub{font-size:11px;color:var(--mt);margin-top:3px}
+.sim-note{font-size:10px;color:var(--mt);align-self:flex-end;padding-bottom:2px;flex-basis:100%}
+.sim-entry-info{font-size:11px;color:var(--mt);line-height:1.5;max-width:320px}
+.sim-entry-info strong{color:var(--ac);font-weight:600}
+
+/* ANÁLISE TÉCNICA */
+.analysis-section{border-top:2px solid var(--ac);background:var(--bg)}
+.analysis-header{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 0;flex-wrap:wrap;gap:12px}
+.analysis-title{font-family:var(--dp);font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--ac)}
+.analysis-stamp{font-size:10px;color:var(--mt)}
+/* Veredicto */
+.verdict-wrap{display:grid;grid-template-columns:auto 1fr;gap:0;background:var(--bd);margin:16px 24px 0}
+.verdict-score-col{background:var(--s1);padding:28px 32px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:180px;border-right:1px solid var(--bd)}
+.verdict-score-num{font-family:var(--dp);font-size:56px;font-weight:800;line-height:1;letter-spacing:-.03em}
+.verdict-score-sub{font-size:10px;color:var(--mt);letter-spacing:.14em;text-transform:uppercase;margin-top:4px}
+.verdict-action-col{background:var(--bg);padding:24px 28px;display:flex;flex-direction:column;justify-content:center}
+.verdict-action{font-family:var(--dp);font-size:28px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px;line-height:1}
+.verdict-action.comprar{color:var(--gn)}
+.verdict-action.acumular{color:#7fffcc}
+.verdict-action.neutro{color:var(--yw)}
+.verdict-action.aguardar{color:#ffb347}
+.verdict-action.evitar{color:var(--rd)}
+.verdict-headline{font-size:14px;color:var(--txt);line-height:1.5;font-family:var(--dp);font-weight:600;margin-bottom:8px}
+.verdict-sub{font-size:12px;color:var(--mt);line-height:1.6}
+/* Score bars */
+.score-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--bd);margin:1px 0 0}
+.score-item{background:var(--bg);padding:16px 18px}
+.score-item-lbl{font-size:9px;color:var(--mt);letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px}
+.score-item-val{font-family:var(--dp);font-size:20px;font-weight:700;margin-bottom:6px;line-height:1}
+.score-bar-bg{height:3px;background:var(--s2);border-radius:2px;overflow:hidden}
+.score-bar-fill{height:100%;border-radius:2px;transition:width 1s}
+.score-item-desc{font-size:10px;color:var(--mt);margin-top:6px;line-height:1.5}
+/* Análise textual */
+.analysis-body{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--bd);border-top:1px solid var(--bd)}
+.analysis-block{background:var(--bg);padding:20px 22px}
+.ab-title{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mt);margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.ab-title-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.ab-text{font-size:12px;color:var(--txt);line-height:1.8}
+.ab-text strong{color:var(--ac);font-weight:500}
+.ab-text .pos{color:var(--gn)}.ab-text .neg{color:var(--rd)}.ab-text .neu{color:var(--yw)}
+/* Risk/Entry table */
+.entry-table{width:100%;margin-top:14px;border-collapse:collapse}
+.entry-table td{padding:7px 0;border-bottom:1px solid var(--bd);font-size:12px;vertical-align:top}
+.entry-table td:first-child{color:var(--mt);width:42%;font-size:11px}
+.entry-table tr:last-child td{border-bottom:none}
+/* Footer disclaimer */
+.analysis-disc{padding:12px 24px 20px;font-size:10px;color:var(--mt);opacity:.6;line-height:1.6;border-top:1px solid var(--bd);margin-top:1px}
+/* Loading state */
+.analysis-loading{padding:40px 24px;text-align:center;color:var(--mt);font-size:12px}
+.analysis-spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--bd);border-top-color:var(--ac);border-radius:50%;animation:spin .8s linear infinite;margin-right:10px;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── HELP BUTTON & MODAL ─────────────────────────────────────────── */
+.help-btn{
+  position:absolute;top:12px;right:12px;
+  width:22px;height:22px;border-radius:4px;
+  background:rgba(255,255,255,0.05);border:1px solid var(--bd);
+  color:var(--mt);font-family:var(--dp);font-size:12px;font-weight:700;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all .18s;line-height:1;z-index:10;flex-shrink:0;
+  user-select:none;
+}
+.help-btn:hover{background:var(--acd);border-color:var(--ac);color:var(--ac);}
+/* Variante inline — flui junto ao título, nunca sobrepõe conteúdo */
+.help-btn.inline{
+  position:static;display:inline-flex;
+  width:18px;height:18px;font-size:10px;border-radius:3px;
+  vertical-align:middle;margin-left:8px;top:auto;right:auto;
+}
+.cell{position:relative;}
+.chart-section,.press-section,.forecast-cell,.bias-cell,.news-cell{position:relative;}
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.75);
+  z-index:2000;display:flex;align-items:center;justify-content:center;
+  padding:20px;opacity:0;pointer-events:none;
+  transition:opacity .2s ease;
+}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal-box{
+  background:var(--s1);border:1px solid rgba(255,255,255,0.1);border-radius:8px;
+  max-width:540px;width:100%;max-height:82vh;overflow-y:auto;
+  box-shadow:0 30px 80px rgba(0,0,0,0.8);
+  transform:translateY(10px) scale(0.98);
+  transition:transform .2s ease;
+}
+.modal-overlay.open .modal-box{transform:translateY(0) scale(1);}
+.modal-bar{height:3px;border-radius:8px 8px 0 0;}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;padding:18px 20px 10px;gap:12px;}
+.modal-icon{width:38px;height:38px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;margin-top:1px;}
+.modal-title-wrap{flex:1;}
+.modal-title{font-family:var(--dp);font-size:15px;font-weight:700;color:var(--txt);letter-spacing:.01em;margin-bottom:3px;}
+.modal-subtitle{font-size:10px;color:var(--mt);letter-spacing:.1em;text-transform:uppercase;}
+.modal-close{
+  width:28px;height:28px;border-radius:4px;
+  background:rgba(255,255,255,0.04);border:1px solid var(--bd);
+  color:var(--mt);font-size:18px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:all .15s;line-height:1;padding-bottom:1px;
+}
+.modal-close:hover{background:var(--rdd);border-color:var(--rd);color:var(--rd);}
+.modal-body{padding:4px 20px 20px;font-size:12px;color:var(--txt);line-height:1.8;}
+.modal-body p{margin-bottom:10px;color:rgba(232,237,242,0.85);}
+.modal-body p:last-child{margin-bottom:0;}
+.modal-section{background:var(--s2);border-radius:5px;padding:12px 14px;margin-bottom:10px;border-left:3px solid var(--ac);}
+.modal-section:last-child{margin-bottom:0;}
+.modal-section-title{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--ac);margin-bottom:6px;font-weight:500;}
+.mtag{display:inline-block;font-size:10px;padding:1px 7px;border-radius:3px;font-weight:600;letter-spacing:.04em;vertical-align:middle;margin:0 2px;}
+.tg{background:var(--gnd);color:var(--gn);}
+.tr{background:var(--rdd);color:var(--rd);}
+.ty{background:rgba(255,216,77,0.1);color:var(--yw);}
+.tb{background:var(--bld);color:var(--bl);}
+.to{background:var(--acd);color:var(--ac);}
+.modal-footer{padding:12px 20px;border-top:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;font-size:10px;color:var(--mt);}
+.modal-footer-btn{font-family:var(--mo);font-size:10px;padding:6px 16px;border-radius:3px;background:var(--acd);border:1px solid var(--ac);color:var(--ac);cursor:pointer;letter-spacing:.06em;transition:all .15s;}
+.modal-footer-btn:hover{background:var(--ac);color:#000;}
+
+@media(max-width:560px){
+  .modal-box{max-height:92vh;}
+  .modal-overlay{padding:8px;}
+  .help-btn{top:8px;right:8px;width:20px;height:20px;font-size:11px;}
+}
+
+/* ── HOLDERS PANEL ─────────────────────────────────────────────── */
+.holders-section{background:var(--bg);border-top:1px solid var(--bd);padding:20px 24px 24px}
+.holders-hdr{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.holders-title{font-family:var(--dp);font-size:14px;font-weight:700;color:var(--txt);margin-bottom:3px}
+.holders-sub{font-size:11px;color:var(--mt);line-height:1.5}
+.holders-tf{display:flex;gap:4px;flex-wrap:wrap;flex-shrink:0}
+.htf-btn{background:none;border:1px solid var(--bd);color:var(--mt);font-family:var(--mo);font-size:10px;letter-spacing:.06em;padding:4px 10px;border-radius:3px;cursor:pointer;transition:all .15s}
+.htf-btn:hover{border-color:var(--ac);color:var(--ac)}
+.htf-btn.active{background:var(--acd);border-color:var(--ac);color:var(--ac)}
+
+/* Stats summary row */
+.holders-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:16px}
+.hstat{background:var(--s1);border-radius:4px;padding:10px 14px;border-left:3px solid var(--bd)}
+.hstat.lth{border-left-color:var(--gn)}
+.hstat.sth{border-left-color:var(--rd)}
+.hstat.neu{border-left-color:var(--ac)}
+.hstat-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--mt);margin-bottom:4px}
+.hstat-val{font-family:var(--dp);font-size:17px;font-weight:700;line-height:1}
+.hstat-chg{font-size:10px;margin-top:3px}
+.hstat-chg.pos{color:var(--gn)}.hstat-chg.neg{color:var(--rd)}.hstat-chg.neu{color:var(--mt)}
+
+/* Chart area — zoomable */
+.holders-canvas-outer{position:relative;background:var(--s1);border-radius:4px;overflow:hidden;margin-bottom:10px}
+.holders-canvas-wrap{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.holders-canvas-wrap::-webkit-scrollbar{height:7px}
+.holders-canvas-wrap::-webkit-scrollbar-track{background:var(--s2)}
+.holders-canvas-wrap::-webkit-scrollbar-thumb{background:var(--mt);border-radius:3px;cursor:pointer}
+.holders-canvas-wrap::-webkit-scrollbar-thumb:hover{background:var(--ac)}
+#holdersCanvas{display:block;cursor:crosshair}
+
+/* Zoom controls */
+.holders-controls{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--s2);border-bottom:1px solid var(--bd);flex-wrap:wrap}
+.hzoom-lbl{font-size:10px;color:var(--mt);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.hzoom-btn{background:none;border:1px solid var(--bd);color:var(--mt);font-family:var(--mo);font-size:11px;padding:3px 9px;border-radius:3px;cursor:pointer;transition:all .15s}
+.hzoom-btn:hover{border-color:var(--ac);color:var(--ac)}
+.hzoom-btn.active{background:var(--acd);border-color:var(--ac);color:var(--ac)}
+.hzoom-sep{width:1px;height:16px;background:var(--bd);flex-shrink:0}
+.hheight-lbl{font-size:10px;color:var(--mt);white-space:nowrap}
+
+/* Signal */
+.holders-signal{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:5px;background:var(--s1);border:1px solid var(--bd);flex-wrap:wrap}
+.holders-signal-icon{font-size:20px;flex-shrink:0}
+.holders-signal-text{flex:1;min-width:160px}
+.holders-signal-title{font-family:var(--dp);font-size:13px;font-weight:700;margin-bottom:2px}
+.holders-signal-desc{font-size:11px;color:var(--mt);line-height:1.5}
+.holders-legend{display:flex;gap:16px;font-size:10px;color:var(--mt);flex-wrap:wrap;margin-top:10px}
+.holders-legend span{display:flex;align-items:center;gap:5px}
+.holders-legend b{display:inline-block;width:16px;height:3px;border-radius:2px}
+
+@media(max-width:900px){
+  .verdict-wrap{grid-template-columns:1fr}
+  .verdict-score-col{border-right:none;border-bottom:1px solid var(--bd);flex-direction:row;gap:20px;padding:18px 22px}
+  .score-grid{grid-template-columns:1fr 1fr 1fr}
+  .analysis-body{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+  .score-grid{grid-template-columns:1fr 1fr}
+  .verdict-score-num{font-size:40px}
+  .verdict-action{font-size:22px}
+}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="logo">BTC<em>/</em>TERMINAL</div>
+  <div class="hdr-r">
+    <div class="cur-toggle" title="Alternar modo de exibição">
+      <button class="cur-btn" id="btnUsdt" onclick="setCurrency('USDT')">USDT</button>
+      <button class="cur-btn active" id="btnBrl"  onclick="setCurrency('BRL')">BRL</button>
+    </div>
+    <span class="last-tick" id="lastTick">—</span>
+    <span class="dot ld" id="dot">CONECTANDO</span>
+  </div>
+</header>
+
+<div class="tkw"><div class="tki" id="tki">
+  <span class="tp">Conectando ao mercado...</span>
+  <span class="tp">Conectando ao mercado...</span>
+</div></div>
+
+<!-- SIMULADOR DE COMPRA -->
+<div class="sim-block">
+  <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0">
+    <div class="sim-label" id="simLabel">Simulador — BTC/USDT</div>
+    <div class="sim-entry-info" id="simEntryInfo">Digite um valor para registrar a entrada</div>
+  </div>
+  <div class="sim-input-wrap">
+    <span class="sim-currency" id="simCurrencySymbol">R$</span>
+    <input class="sim-input" id="simInput" type="number" min="0" placeholder="1.000" inputmode="numeric"/>
+  </div>
+  <div class="sim-results">
+    <!-- Card valor atual -->
+    <div class="sim-card" id="simCardVal">
+      <div class="sim-card-lbl" id="simCardValLbl">Valor atual em BRL</div>
+      <div class="sim-card-main" id="simCurVal">—</div>
+      <div class="sim-card-sub" id="simCurSub">—</div>
+    </div>
+    <!-- Card P&L -->
+    <div class="sim-card" id="simCardPnl">
+      <div class="sim-card-lbl">P&amp;L — Lucro / Perda</div>
+      <div class="sim-card-main" id="simPnlVal">—</div>
+      <div class="sim-card-sub" id="simPnlPct">aguardando entrada</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid">
+  <!-- PREÇO -->
+  <div class="cell">
+    <button class="help-btn" onclick="showHelp('preco')" title="O que é este painel?">?</button>
+    <div class="lbl"><span id="lblPricePair">Preço BTC / USDT</span></div>
+    <div class="pbig" id="priceMain">—</div>
+    <div class="pbrl" id="priceBrl">— BRL</div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <span class="badge nt" id="chgBadge">—</span>
+      <span style="font-size:11px;color:var(--mt)" id="chgLbl">24h</span>
+    </div>
+    <div class="spkwrap">
+      <svg id="spk" viewBox="0 0 300 44" preserveAspectRatio="none">
+        <defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f7931a" stop-opacity=".22"/>
+          <stop offset="100%" stop-color="#f7931a" stop-opacity="0"/>
+        </linearGradient></defs>
+        <polygon id="spkFill" fill="url(#sg)" points=""/>
+        <polyline id="spkLine" fill="none" stroke="#f7931a" stroke-width="1.5" points=""/>
+      </svg>
+    </div>
+    <div class="row3">
+      <div><div class="sm-lbl">MIN 24H</div><div class="sm-val" id="low24">—</div></div>
+      <div><div class="sm-lbl">MAX 24H</div><div class="sm-val" id="high24">—</div></div>
+      <div><div class="sm-lbl">VOL 24H</div><div class="sm-val" id="vol24">—</div></div>
+    </div>
+  </div>
+
+  <!-- FUNDING -->
+  <div class="cell">
+    <button class="help-btn" onclick="showHelp('funding')" title="O que é este painel?">?</button>
+    <div class="lbl">Funding Rate — Binance Perp</div>
+    <div class="fbig" id="frBig">—</div>
+    <div style="font-size:11px;color:var(--mt)" id="frSub">aguardando...</div>
+    <div class="frtrack"><div class="frfill" id="frFill" style="width:50%;background:var(--gn)"></div></div>
+    <div class="frlbls"><span>Shorts pagam</span><span>Neutro</span><span>Longs pagam</span></div>
+    <div class="mg2">
+      <div class="ms"><div class="ms-lbl">OI (USD)</div><div class="ms-val" id="oiUsd">—</div></div>
+      <div class="ms"><div class="ms-lbl">OI Δ 24h</div><div class="ms-val" id="oiChg">—</div></div>
+      <div class="ms"><div class="ms-lbl">Mark Price</div><div class="ms-val" id="markPx">—</div></div>
+      <div class="ms"><div class="ms-lbl">Próx. Funding</div><div class="ms-val" id="nextFund">—</div></div>
+    </div>
+  </div>
+
+  <!-- MERCADO -->
+  <div class="cell">
+    <button class="help-btn" onclick="showHelp('mercado')" title="O que é este painel?">?</button>
+    <div class="lbl">Mercado</div>
+    <div class="mr"><div class="ml" id="lblMktBtcMain">BTC / USDT</div><div class="ob" id="btcSide">—</div></div>
+    <div class="mr"><div class="ml" id="lblMktBtcAlt">BTC / BRL</div><div style="font-family:var(--dp);font-size:18px;font-weight:700" id="btcBrlSide">—</div></div>
+    <div class="mr">
+      <div class="ml">ETH / USD</div>
+      <div style="font-family:var(--dp);font-size:18px;font-weight:600" id="ethPx">—</div>
+      <div style="font-size:11px;margin-top:2px" id="ethChg">—</div>
+    </div>
+    <hr class="sep">
+    <div class="ml">BTC Dominância (estimada)</div>
+    <div class="dttrack"><div class="dtfill" id="domFill" style="width:60%"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--mt)">
+      <span id="domPct">—</span><span>Resto</span>
+    </div>
+    <hr class="sep">
+    <div class="ml">USD / BRL</div>
+    <div style="font-size:13px;font-weight:500;margin-bottom:8px" id="usdBrlEl">—</div>
+    <div class="ml">Atualizado</div>
+    <div style="font-size:11px;font-weight:500" id="lastUpd">—</div>
+    <div class="errtag" id="errtag"></div>
+  </div>
+</div>
+
+<!-- CHART — com eixo BRL à esquerda e USD à direita -->
+<div class="chart-section">
+  <div class="chart-hdr">
+    <div>
+      <div class="chart-title" style="margin-bottom:6px">BTC / USD · BRL — Histórico de Preço<button class="help-btn inline" onclick="showHelp('grafico')" title="O que é este gráfico?">?</button></div>
+      <div class="chart-legend">
+        <span><b style="background:#f7931a"></b>MA 20</span>
+        <span><b style="background:#4a9eff"></b>MA 50</span>
+        <span><b style="background:#b48eff"></b>MA 200</span>
+        <span><b style="display:inline-block;width:18px;height:0;border-top:2px dashed rgba(0,228,159,0.8)"></b>Log Reg.</span>
+        <span><b style="display:inline-block;width:18px;height:0;border-top:2px dashed rgba(180,100,255,0.7)"></b>Bollinger</span>
+        <span><b style="background:rgba(255,216,77,0.9)"></b>Topos</span>
+        <span><b style="background:rgba(74,158,255,0.9)"></b>Fundos</span>
+        <span style="color:var(--mt);opacity:.7">esq: BRL · dir: USD</span>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+      <!-- Overlay toggle buttons -->
+      <div style="display:flex;gap:4px;">
+        <button class="tf-btn" id="btnFib" onclick="toggleFib()" title="Ativar/desativar Fibonacci">📐 FIB</button>
+        <button class="tf-btn" id="btnLogReg" onclick="toggleLogReg()" title="Ativar/desativar Regressão Logarítmica" style="background:var(--acd);border-color:var(--ac);color:var(--ac)">~ LOG</button>
+        <button class="tf-btn" id="btnBoll" onclick="toggleBoll()" title="Ativar/desativar Bandas de Bollinger">〰 BB</button>
+      </div>
+      <div class="tf-btns">
+        <button class="tf-btn" data-interval="1m"  data-limit="60">1H</button>
+        <button class="tf-btn" data-interval="5m"  data-limit="48">4H</button>
+        <button class="tf-btn" data-interval="15m" data-limit="96">1D</button>
+        <button class="tf-btn" data-interval="1h"  data-limit="168">1S</button>
+        <button class="tf-btn" data-interval="4h"  data-limit="180">1M</button>
+        <button class="tf-btn" data-interval="1d"  data-limit="90">3M</button>
+        <button class="tf-btn" data-interval="1d"  data-limit="180">6M</button>
+        <button class="tf-btn" data-interval="3d" data-limit="122">1A</button>
+        <button class="tf-btn" data-interval="1w"  data-limit="156">3A</button>
+        <button class="tf-btn active" data-interval="1w"  data-limit="260">5A</button>
+      </div>
+      <!-- Zoom horizontal + altura -->
+      <div style="display:flex;align-items:center;gap:5px;margin-top:2px;flex-wrap:wrap;justify-content:flex-end">
+        <span style="font-size:10px;color:var(--mt);letter-spacing:.06em;text-transform:uppercase">Zoom</span>
+        <button class="tf-btn" data-czoom="0.25">Tudo</button>
+        <button class="tf-btn" data-czoom="0.5">½</button>
+        <button class="tf-btn active" data-czoom="1" id="czoom1">1×</button>
+        <button class="tf-btn" data-czoom="2">2×</button>
+        <button class="tf-btn" data-czoom="4">4×</button>
+        <button class="tf-btn" data-czoom="8">8×</button>
+        <span style="width:1px;height:14px;background:var(--bd)"></span>
+        <span style="font-size:10px;color:var(--mt);letter-spacing:.06em;text-transform:uppercase">Altura</span>
+        <button class="tf-btn" data-cheight="360">P</button>
+        <button class="tf-btn active" data-cheight="520">M</button>
+        <button class="tf-btn" data-cheight="700">G</button>
+        <button class="tf-btn" data-cheight="900">XG</button>
+        <span style="font-size:10px;color:var(--mt)" id="chartZoomInfo">Ctrl+scroll</span>
+      </div>
+    </div>
+  </div>
+  <div class="chart-scroll-wrap" id="chartScrollWrap">
+    <div id="chartWrap">
+      <canvas id="chartCanvas"></canvas>
+      <div class="chart-overlay" id="chartOverlay">Carregando histórico...</div>
+      <div class="chart-tip" id="chartTip"></div>
+    </div>
+  </div>
+</div>
+
+<!-- HOLDERS — Entradas e Saídas LTH / STH -->
+<div class="holders-section" style="position:relative">
+  <div class="holders-hdr">
+    <div>
+      <div class="holders-title">Entradas e Saídas de Holders — Longo Prazo (LTH) vs Curto Prazo (STH)<button class="help-btn inline" onclick="showHelp('holders')" title="Como ler este gráfico?">?</button></div>
+      <div class="holders-sub">
+        Proxy calculado a partir do histórico de preços e volume da Binance ·
+        <strong style="color:var(--gn)">LTH</strong> acumulam quando o preço cai ·
+        <strong style="color:var(--rd)">STH</strong> vendem em capitulações
+      </div>
+    </div>
+    <div class="holders-tf">
+      <button class="htf-btn" data-hperiod="1d"   data-hint="1d"  data-hlimit="288">1D</button>
+      <button class="htf-btn" data-hperiod="1w"   data-hint="1h"  data-hlimit="168">1S</button>
+      <button class="htf-btn" data-hperiod="1m"   data-hint="4h"  data-hlimit="180">1M</button>
+      <button class="htf-btn active" data-hperiod="1y" data-hint="1d"  data-hlimit="365">1A</button>
+      <button class="htf-btn" data-hperiod="5y"   data-hint="3d"  data-hlimit="608">5A</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="holders-stats">
+    <div class="hstat lth">
+      <div class="hstat-lbl">LTH Pressão Compra</div>
+      <div class="hstat-val" id="hLthBuy">—</div>
+      <div class="hstat-chg" id="hLthBuyChg">—</div>
+    </div>
+    <div class="hstat sth">
+      <div class="hstat-lbl">STH Pressão Venda</div>
+      <div class="hstat-val" id="hSthSell">—</div>
+      <div class="hstat-chg" id="hSthSellChg">—</div>
+    </div>
+    <div class="hstat neu">
+      <div class="hstat-lbl">Dominância LTH</div>
+      <div class="hstat-val" id="hLthDom">—</div>
+      <div class="hstat-chg" id="hLthDomChg">período anterior</div>
+    </div>
+    <div class="hstat neu">
+      <div class="hstat-lbl">Índice Acumulação</div>
+      <div class="hstat-val" id="hAccIdx">—</div>
+      <div class="hstat-chg" id="hAccDesc">—</div>
+    </div>
+    <div class="hstat neu">
+      <div class="hstat-lbl">Capitulação STH</div>
+      <div class="hstat-val" id="hCapEvent">—</div>
+      <div class="hstat-chg" id="hCapDesc">eventos no período</div>
+    </div>
+  </div>
+
+  <!-- Gráfico -->
+  <div class="holders-canvas-outer">
+    <!-- Zoom & height controls -->
+    <div class="holders-controls">
+      <span class="hzoom-lbl">Zoom horizontal</span>
+      <button class="hzoom-btn" data-hzoom="0.25" title="Ver tudo">Tudo</button>
+      <button class="hzoom-btn" data-hzoom="0.5">½</button>
+      <button class="hzoom-btn active" data-hzoom="1">1×</button>
+      <button class="hzoom-btn" data-hzoom="2">2×</button>
+      <button class="hzoom-btn" data-hzoom="4">4×</button>
+      <button class="hzoom-btn" data-hzoom="8">8×</button>
+      <div class="hzoom-sep"></div>
+      <span class="hheight-lbl">Altura</span>
+      <button class="hzoom-btn" data-hheight="360">P</button>
+      <button class="hzoom-btn active" data-hheight="560">M</button>
+      <button class="hzoom-btn" data-hheight="760">G</button>
+      <button class="hzoom-btn" data-hheight="960">XG</button>
+      <div class="hzoom-sep"></div>
+      <span style="font-size:10px;color:var(--mt)" id="hZoomInfo">scroll horizontal para navegar · hover para detalhes</span>
+    </div>
+    <div class="holders-canvas-wrap" id="holdersScrollWrap">
+      <canvas id="holdersCanvas"></canvas>
+      <div class="chart-overlay" id="holdersOverlay" style="position:absolute;inset:0">Carregando dados de holders...</div>
+      <div class="chart-tip" id="holdersTip" style="position:absolute"></div>
+    </div>
+  </div>
+
+  <!-- Legenda -->
+  <div class="holders-legend">
+    <span><b style="background:rgba(0,228,159,0.8)"></b>Acumulação LTH (compra forte)</span>
+    <span><b style="background:rgba(0,228,159,0.3)"></b>Acumulação LTH (compra fraca)</span>
+    <span><b style="background:rgba(255,77,106,0.8)"></b>Distribuição STH (venda forte)</span>
+    <span><b style="background:rgba(255,77,106,0.3)"></b>Distribuição STH (venda fraca)</span>
+    <span><b style="background:rgba(247,147,26,0.8)"></b>Preço BTC</span>
+  </div>
+
+  <!-- Sinal -->
+  <div class="holders-signal" id="holdersSignal" style="margin-top:12px">
+    <div class="holders-signal-icon">⏳</div>
+    <div class="holders-signal-text">
+      <div class="holders-signal-title" id="hSigTitle">Calculando comportamento de holders...</div>
+      <div class="holders-signal-desc" id="hSigDesc">Aguardando dados históricos</div>
+    </div>
+  </div>
+</div>
+
+<!-- MEAN REVERSION INDEX -->
+<div class="chart-section" style="border-top:1px solid var(--bd)">
+  <div class="chart-hdr" style="padding-bottom:4px">
+    <div>
+      <div class="chart-title" style="margin-bottom:4px">Mean Reversion Index — BTC<button class="help-btn inline" onclick="showHelp('mri')" title="O que é este gráfico?">?</button></div>
+      <div class="chart-legend" style="gap:12px">
+        <span><b style="background:#4a9eff"></b>RSI-14</span>
+        <span><b style="background:#b48eff"></b>Z-Score (60)</span>
+        <span><b style="background:#f7931a"></b>Dist. MA200 %</span>
+        <span style="color:var(--mt);opacity:.7">linhas: sobrecompra/sobrevenda</span>
+      </div>
+    </div>
+    <div style="font-size:10px;color:var(--mt);text-align:right;line-height:1.7">
+      <div id="mriSignal" style="font-family:var(--dp);font-size:13px;font-weight:700;color:var(--yw)">—</div>
+      <div id="mriSub" style="font-size:10px;color:var(--mt)">calculando...</div>
+    </div>
+  </div>
+  <div id="mriWrap" style="position:relative;height:260px">
+    <canvas id="mriCanvas" style="display:block"></canvas>
+    <div class="chart-overlay" id="mriOverlay">Aguardando dados do histórico...</div>
+    <div class="chart-tip" id="mriTip"></div>
+  </div>
+</div>
+
+<!-- PRESSÃO DE COMPRA / VENDA — logo após o histórico -->
+<div class="press-section">
+  <div style="display:flex;align-items:center;gap:2px;margin-bottom:14px">
+    <div class="lbl" id="lblOrderBook" style="margin-bottom:0">Pressão de Compra vs Venda — Order Book BTC Spot · Binance (100 níveis)</div>
+    <button class="help-btn inline" onclick="showHelp('orderbook')" title="O que é este painel?">?</button>
+  </div>
+  <div class="press-inner">
+    <!-- Barra visual + sinal -->
+    <div class="press-left">
+      <div class="press-legend"><span>🟢 Compras (bids)</span><span>Vendas (asks) 🔴</span></div>
+      <div class="press-bar-wrap">
+        <div class="pb-buy" id="pbBuy" style="width:50%">
+          <span class="pb-buy-lbl" id="pbBuyPct">—%</span>
+        </div>
+        <div class="pb-sell">
+          <span class="pb-sell-lbl" id="pbSellPct">—%</span>
+        </div>
+      </div>
+      <div class="press-signal neu" id="pressSignal">Aguardando order book...</div>
+      <div style="margin-top:12px">
+        <div class="lbl" style="margin-bottom:6px">Vencedor do Dia</div>
+        <div class="press-winner" id="pressWinner">—</div>
+        <div class="press-sub" id="pressSub">calculando médias do dia...</div>
+      </div>
+    </div>
+    <!-- Stats -->
+    <div class="press-right">
+      <div class="press-stats-grid">
+        <div class="pst"><div class="pst-lbl">Vol Bids (BTC)</div><div class="pst-val" id="pbBidBtc">—</div></div>
+        <div class="pst"><div class="pst-lbl">Vol Asks (BTC)</div><div class="pst-val" id="pbAskBtc">—</div></div>
+        <div class="pst"><div class="pst-lbl" id="lblBidMain">Vol Bids (USD)</div><div class="pst-val pos" id="pbBidUsd">—</div></div>
+        <div class="pst"><div class="pst-lbl" id="lblAskMain">Vol Asks (USD)</div><div class="pst-val neg" id="pbAskUsd">—</div></div>
+        <div class="pst"><div class="pst-lbl" id="lblBidAlt">Vol Bids (BRL)</div><div class="pst-val pos" id="pbBidBrl">—</div></div>
+        <div class="pst"><div class="pst-lbl" id="lblAskAlt">Vol Asks (BRL)</div><div class="pst-val neg" id="pbAskBrl">—</div></div>
+        <div class="pst"><div class="pst-lbl">Razão Bid/Ask</div><div class="pst-val" id="pbRatio">—</div></div>
+        <div class="pst"><div class="pst-lbl">Spread</div><div class="pst-val" id="pbSpread">—</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FORECAST -->
+<div class="forecast-section">
+  <div class="forecast-grid">
+    <div class="forecast-cell">
+      <button class="help-btn" onclick="showHelp('forecast')" title="Como interpretar?">?</button>
+      <div class="fc-period">Previsão — Hoje</div>
+      <div class="fc-dir flat" id="fcDayDir">—</div>
+      <div class="fc-range" id="fcDayRange">Calculando...</div>
+      <div class="fc-prob-bar"><div class="fc-prob-fill" id="fcDayBar" style="width:50%;background:var(--yw)"></div></div>
+      <div class="fc-meta" id="fcDayMeta">—</div>
+    </div>
+    <div class="forecast-cell">
+      <div class="fc-period">Previsão — Semana</div>
+      <div class="fc-dir flat" id="fcWeekDir">—</div>
+      <div class="fc-range" id="fcWeekRange">Calculando...</div>
+      <div class="fc-prob-bar"><div class="fc-prob-fill" id="fcWeekBar" style="width:50%;background:var(--yw)"></div></div>
+      <div class="fc-meta" id="fcWeekMeta">—</div>
+    </div>
+    <div class="forecast-cell">
+      <div class="fc-period">Previsão — Mês</div>
+      <div class="fc-dir flat" id="fcMonthDir">—</div>
+      <div class="fc-range" id="fcMonthRange">Calculando...</div>
+      <div class="fc-prob-bar"><div class="fc-prob-fill" id="fcMonthBar" style="width:50%;background:var(--yw)"></div></div>
+      <div class="fc-meta" id="fcMonthMeta">—</div>
+    </div>
+    <div class="forecast-cell">
+      <div class="fc-period">Previsão — Ano</div>
+      <div class="fc-dir flat" id="fcYearDir">—</div>
+      <div class="fc-range" id="fcYearRange">Calculando...</div>
+      <div class="fc-prob-bar"><div class="fc-prob-fill" id="fcYearBar" style="width:50%;background:var(--yw)"></div></div>
+      <div class="fc-meta" id="fcYearMeta">—</div>
+      <div class="fc-methods" id="fcMethods">—</div>
+    </div>
+  </div>
+  <div class="fc-disc">⚠ Previsões baseadas em modelos estatísticos (volatilidade histórica, log-retornos, tendência linear, Bollinger). Mercados são imprevisíveis — não use como recomendação de investimento.</div>
+</div>
+
+<!-- BOTTOM: NOTÍCIAS + VIÉS -->
+<div class="bgrid">
+  <div class="cell news-cell">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:6px">
+      <div class="lbl" style="margin-bottom:0">Fluxo de Notícias — Bitcoin<button class="help-btn inline" onclick="showHelp('noticias')" title="O que é este painel?">?</button></div>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+        <span id="newsUpdateInfo" style="font-size:10px;color:var(--mt)">—</span>
+        <div id="newsLiveDot" style="width:7px;height:7px;border-radius:50%;background:var(--mt);flex-shrink:0"></div>
+      </div>
+    </div>
+    <div id="nl" class="nl"><div class="nl-msg">🔍 Buscando notícias...</div></div>
+  </div>
+  <div class="cell bias-cell">
+    <button class="help-btn" onclick="showHelp('vies')" title="O que é este painel?">?</button>
+    <div class="lbl">Viés Direcional</div>
+    <div class="bwrap">
+      <div class="bdir neutro" id="bdir">—</div>
+      <div class="bsub" id="bsub">calculando...</div>
+      <div class="rw">
+        <svg viewBox="0 0 100 100">
+          <circle class="rbg" cx="50" cy="50" r="42"/>
+          <circle class="rfg" id="rfg" cx="50" cy="50" r="42" stroke-dasharray="263.9" stroke-dashoffset="263.9" stroke="var(--gn)"/>
+        </svg>
+        <div class="rc">
+          <div class="rpct" id="rpct">0%</div>
+          <div class="rpcl">confiança</div>
+        </div>
+      </div>
+    </div>
+    <div class="factors">
+      <div class="flbl">Fatores</div>
+      <div class="fr2"><span class="fn">Funding Rate</span><span class="fv neu" id="f0">—</span></div>
+      <div class="fbw"><div class="fbi" id="b0" style="width:0%"></div></div>
+      <div class="fr2"><span class="fn">OI Δ 24h</span><span class="fv neu" id="f1">—</span></div>
+      <div class="fbw"><div class="fbi" id="b1" style="width:0%"></div></div>
+      <div class="fr2"><span class="fn">Tendência Preço</span><span class="fv neu" id="f2">—</span></div>
+      <div class="fbw"><div class="fbi" id="b2" style="width:0%"></div></div>
+      <div class="fr2"><span class="fn">Sentimento News</span><span class="fv neu" id="f3">—</span></div>
+      <div class="fbw"><div class="fbi" id="b3" style="width:0%"></div></div>
+      <div class="fr2"><span class="fn">Pressão Compra/Venda</span><span class="fv neu" id="f4">—</span></div>
+      <div class="fbw"><div class="fbi" id="b4" style="width:0%"></div></div>
+    </div>
+    <div class="disc">⚠ Algoritmo baseado em dados públicos. Não é recomendação de investimento.</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     ANÁLISE TÉCNICA COMPLETA — gerada a partir de todos os indicadores
+═══════════════════════════════════════════════════════════════════ -->
+<div class="analysis-section" id="analysisSection">
+  <div class="analysis-header">
+    <div class="analysis-title">⬡ Análise Técnica Completa — BTC<button class="help-btn inline" onclick="showHelp('analise')" title="Como funciona esta análise?">?</button></div>
+    <div class="analysis-stamp" id="analysisStamp">Calculando...</div>
+  </div>
+
+  <div id="analysisLoading" class="analysis-loading">
+    <span class="analysis-spinner"></span>
+    Aguardando dados do histórico e indicadores...
+  </div>
+
+  <div id="analysisContent" style="display:none">
+    <!-- VEREDICTO PRINCIPAL -->
+    <div class="verdict-wrap">
+      <div class="verdict-score-col">
+        <div class="verdict-score-num" id="verdictScore">—</div>
+        <div class="verdict-score-sub">Score técnico<br>0–100</div>
+      </div>
+      <div class="verdict-action-col">
+        <div class="verdict-action neutro" id="verdictAction">—</div>
+        <div class="verdict-headline" id="verdictHeadline">—</div>
+        <div class="verdict-sub" id="verdictSub">—</div>
+      </div>
+    </div>
+
+    <!-- SCORE POR DIMENSÃO -->
+    <div class="score-grid">
+      <div class="score-item">
+        <div class="score-item-lbl">Posição Histórica</div>
+        <div class="score-item-val" id="dimHist">—</div>
+        <div class="score-bar-bg"><div class="score-bar-fill" id="dimHistBar" style="width:0%"></div></div>
+        <div class="score-item-desc" id="dimHistDesc">—</div>
+      </div>
+      <div class="score-item">
+        <div class="score-item-lbl">Momentum / Tendência</div>
+        <div class="score-item-val" id="dimMom">—</div>
+        <div class="score-bar-bg"><div class="score-bar-fill" id="dimMomBar" style="width:0%"></div></div>
+        <div class="score-item-desc" id="dimMomDesc">—</div>
+      </div>
+      <div class="score-item">
+        <div class="score-item-lbl">Mercado Derivativos</div>
+        <div class="score-item-val" id="dimDeriv">—</div>
+        <div class="score-bar-bg"><div class="score-bar-fill" id="dimDerivBar" style="width:0%"></div></div>
+        <div class="score-item-desc" id="dimDerivDesc">—</div>
+      </div>
+      <div class="score-item">
+        <div class="score-item-lbl">Sentimento / Fluxo</div>
+        <div class="score-item-val" id="dimSent">—</div>
+        <div class="score-bar-bg"><div class="score-bar-fill" id="dimSentBar" style="width:0%"></div></div>
+        <div class="score-item-desc" id="dimSentDesc">—</div>
+      </div>
+      <div class="score-item">
+        <div class="score-item-lbl">Reversão à Média</div>
+        <div class="score-item-val" id="dimMri">—</div>
+        <div class="score-bar-bg"><div class="score-bar-fill" id="dimMriBar" style="width:0%"></div></div>
+        <div class="score-item-desc" id="dimMriDesc">—</div>
+      </div>
+    </div>
+
+    <!-- ANÁLISE TEXTUAL EM 3 COLUNAS -->
+    <div class="analysis-body">
+      <!-- Col 1: Contexto histórico + regressão + fib -->
+      <div class="analysis-block">
+        <div class="ab-title">
+          <span class="ab-title-dot" style="background:#00e49f"></span>
+          Posição no Ciclo Histórico
+        </div>
+        <div class="ab-text" id="textHistorico">—</div>
+      </div>
+
+      <!-- Col 2: Momentum + MRI + técnico -->
+      <div class="analysis-block">
+        <div class="ab-title">
+          <span class="ab-title-dot" style="background:#4a9eff"></span>
+          Indicadores Técnicos e MRI
+        </div>
+        <div class="ab-text" id="textTecnico">—</div>
+      </div>
+
+      <!-- Col 3: Derivativos + sentimento + zonas de entrada -->
+      <div class="analysis-block">
+        <div class="ab-title">
+          <span class="ab-title-dot" style="background:#f7931a"></span>
+          Derivativos, Sentimento e Zonas
+        </div>
+        <div class="ab-text" id="textDerivSent">—</div>
+        <table class="entry-table" id="entryTable">
+          <tbody id="entryTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="analysis-disc">
+    ⚠ Esta análise é gerada automaticamente por algoritmos estatísticos com base em dados públicos de mercado — regressão logarítmica, Fibonacci, RSI, Z-Score, funding rate e order book.
+    Não constitui recomendação de investimento. Mercados de criptoativos são altamente voláteis e imprevisíveis. Sempre faça sua própria pesquisa e consulte um profissional financeiro antes de tomar decisões.
+  </div>
+</div>
+
+<!-- MODAL DE AJUDA -->
+<div class="modal-overlay" id="helpOverlay" onclick="closeHelp(event)">
+  <div class="modal-box" id="helpBox">
+    <div class="modal-bar" id="helpBar"></div>
+    <div class="modal-head">
+      <div class="modal-icon" id="helpIcon"></div>
+      <div class="modal-title-wrap">
+        <div class="modal-title" id="helpTitle">—</div>
+        <div class="modal-subtitle" id="helpSubtitle">—</div>
+      </div>
+      <button class="modal-close" onclick="closeHelp()" title="Fechar">✕</button>
+    </div>
+    <div class="modal-body" id="helpBody">—</div>
+    <div class="modal-footer">
+      <span>⚠ Não é recomendação de investimento</span>
+      <button class="modal-footer-btn" onclick="closeHelp()">Fechar ✕</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ═══════════════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════════════
+const S = {
+  btcPrice:null, btcChg:null, btcHigh:null, btcLow:null, btcVol:null,
+  // Par nativo BTCBRL — preço real de quem compra BTC com reais na Binance
+  btcBrl:null, btcBrlChg:null, btcBrlHigh:null, btcBrlLow:null, btcBrlVol:null,
+  ethPrice:null, ethChg:null,
+  fr:null, ethFr:null,
+  oiUsd:null, oiChgVal:null, markPx:null, nextFund:null,
+  usdBrl:null,
+  news:[], newsSentiment:0,
+  spark:[], bias:null,
+  ws:null, wsPingTimer:null,
+  chartData:[], chartInterval:'1w', chartLimit:260,
+  chartZoom:1,  // horizontal zoom multiplier for main chart
+  chartHeight:520, // canvas height for main chart (P=360 M=520 G=700 XG=900)
+  forecast:null,
+  showFib:false,    // Fibonacci toggle
+  showLogReg:true,  // Log Regression toggle (on by default)
+  showBoll:false,   // Bollinger Bands toggle
+  // Order book
+  bidVol:null, askVol:null, bidPct:null, bestBid:null, bestAsk:null,
+  bidVolUsd:null, askVolUsd:null,
+  // Intra-day averages (accumulated samples)
+  dayBidSamples:[], dayAskSamples:[],
+  // Display currency: 'USDT' = preço em dólar | 'BRL' = quanto BTC compra R$1
+  currency:'BRL',
+};
+
+// ═══════════════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════════════
+const g = id => document.getElementById(id);
+// FIX #2: 2 casas decimais para preço do BTC (ex: $107,234.56)
+const fmtUsd = (n,d=2) => n==null?'—':'$'+Number(n).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtUsd0 = (n) => n==null?'—':'$'+Math.round(n).toLocaleString('pt-BR');
+const fmtBrl = (n,d=0) => n==null?'—':'R$\u00a0'+Number(n).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtPct = (n,d=3) => n==null?'—':(n>=0?'+':'')+Number(n).toFixed(d)+'%';
+const fmtBig = n => {
+  if(n==null)return'—';
+  const a=Math.abs(n),sg=n<0?'-':'';
+  if(a>=1e9)return sg+'$'+(a/1e9).toFixed(2)+'B';
+  if(a>=1e6)return sg+'$'+(a/1e6).toFixed(0)+'M';
+  return sg+'$'+Math.round(a).toLocaleString('pt-BR');
+};
+const fmtBigBrl = n => {
+  if(n==null)return'—';
+  const a=Math.abs(n),sg=n<0?'-':'';
+  if(a>=1e9)return sg+'R$'+(a/1e9).toFixed(2)+'B';
+  if(a>=1e6)return sg+'R$'+(a/1e6).toFixed(0)+'M';
+  return sg+'R$'+Math.round(a).toLocaleString('pt-BR');
+};
+const fmtTime = ms=>{try{return new Date(ms).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}catch{return'—'}};
+const fmtDate = ms=>{try{return new Date(ms).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'})}catch{return''}};
+
+// ═══════════════════════════════════════════════════════════════════════
+// CURRENCY MODE
+// USDT: preço normal em dólar  (ex: $107.234,56)
+// BRL:  par BRL/BTC — quanto de BTC R$1 compra, e quanto BTC R$1000 compra
+//        = 1/btcPriceInBrl  — perspectiva do comprador em reais
+// ═══════════════════════════════════════════════════════════════════════
+
+// Retorna o preço do BTC na moeda ativa
+function btcInActiveCurrency(){
+  if(S.currency==='BRL') return S.btcPrice!=null&&S.usdBrl?S.btcPrice*S.usdBrl:null;
+  return S.btcPrice;
+}
+
+// Formata um valor USD na moeda ativa
+function curP(usdVal, d=2){
+  if(usdVal==null) return '—';
+  if(S.currency==='BRL') return fmtBrl(usdVal*(S.usdBrl||1), 0);
+  return fmtUsd(usdVal, d);
+}
+function curP0(usdVal){
+  if(usdVal==null) return '—';
+  if(S.currency==='BRL'){const v=usdVal*(S.usdBrl||1);return 'R$'+(v>=1e6?(v/1e6).toFixed(1)+'M':v>=1000?Math.round(v/1000)+'k':Math.round(v));}
+  return fmtUsd0(usdVal);
+}
+function curBig(usdVal){
+  if(usdVal==null) return '—';
+  if(S.currency==='BRL') return fmtBigBrl(usdVal*(S.usdBrl||1));
+  return fmtBig(usdVal);
+}
+
+// Quanto BTC se compra com R$X
+function brlToBtc(brl){
+  if(S.btcPrice==null||S.usdBrl==null||S.btcPrice===0) return null;
+  return brl/(S.btcPrice*S.usdBrl);
+}
+// Formata quantidade de BTC de forma legível
+function fmtBtcQty(btcAmt){
+  if(btcAmt==null) return '—';
+  if(btcAmt>=1)    return btcAmt.toFixed(4)+' ₿';
+  if(btcAmt>=0.001)return (btcAmt*1000).toFixed(4)+' mBTC';
+  return (btcAmt*1e8).toFixed(0)+' sats';
+}
+
+function setCurrency(cur){
+  S.currency=cur;
+  g('btnUsdt').classList.toggle('active', cur==='USDT');
+  g('btnBrl').classList.toggle('active',  cur==='BRL');
+  // Reset sparkline — valores são do par anterior (BRL≠USD)
+  S.spark=[];
+  // Reset amostras do order book (eram do par anterior)
+  S.dayBidSamples=[]; S.dayAskSamples=[];
+  // Atualiza labels estáticos que dependem da moeda
+  const isBrl=cur==='BRL';
+  g('simCurrencySymbol').textContent=isBrl?'R$':'$';
+  g('simCardValLbl').textContent=isBrl?'Valor atual em BRL':'Valor atual em USD';
+  g('lblBidMain').textContent=isBrl?'Vol Bids (BRL)':'Vol Bids (USD)';
+  g('lblAskMain').textContent=isBrl?'Vol Asks (BRL)':'Vol Asks (USD)';
+  g('lblBidAlt').textContent=isBrl?'Vol Bids (USD)':'Vol Bids (BRL)';
+  g('lblAskAlt').textContent=isBrl?'Vol Asks (USD)':'Vol Asks (BRL)';
+  renderPrices();
+  renderFunding();
+  // Recarrega gráfico e order book com o par correto
+  loadChart(S.chartInterval,S.chartLimit);
+  fetchOrderBook();
+  updateTicker();
+  renderSimulator();
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════════
+// SIMULADOR DE COMPRA
+// Lógica:
+//   - Ao DIGITAR/ALTERAR o valor → captura snapshot: horário, preço, BTC comprado
+//   - A cada tick de preço → recalcula valor atual e P&L usando o snapshot fixo
+//   - Trocar de aba (USDT↔BRL) → limpa o snapshot (par diferente)
+// ═══════════════════════════════════════════════════════════════════════
+const SIM = {
+  btcBought: null,       // quantidade de BTC comprada no snapshot
+  entryPricePar: null,   // preço do par no momento do input (R$ ou USD)
+  entryPriceBrl: null,   // preço em BRL no momento do input (para P&L)
+  entryBrlAmount: null,  // valor em R$ digitado
+  entryTime: null,       // horário do registro (string formatada)
+  mode: null,            // 'USDT' ou 'BRL' no momento do snapshot
+};
+
+function simSnapshot(){
+  // Registra a entrada no momento atual — chamado só quando o valor muda
+  const isBrl=S.currency==='BRL';
+  const activePx=isBrl?S.btcBrl:S.btcPrice;
+  const usdBrl=S.usdBrl||1;
+  const raw=g('simInput').value.replace(/[^\d,\.]/g,'').replace(',','.');
+  const brlAmount=parseFloat(raw)||0;
+
+  if(brlAmount<=0||!activePx||activePx<=0){
+    SIM.btcBought=null; SIM.entryPricePar=null; SIM.entryPriceBrl=null;
+    SIM.entryBrlAmount=null; SIM.entryTime=null; SIM.mode=null;
+    return;
+  }
+
+  // Preço em BRL no momento da entrada
+  const priceBrl=isBrl?activePx:activePx*usdBrl;
+
+  SIM.btcBought    = brlAmount/priceBrl;         // BTC recebido
+  SIM.entryPricePar= activePx;                   // preço do par ativo
+  SIM.entryPriceBrl= priceBrl;                   // R$ por 1 BTC na entrada
+  SIM.entryBrlAmount= brlAmount;
+  SIM.entryTime    = new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  SIM.mode         = S.currency;
+}
+
+function renderSimulator(){
+  const isBrl=S.currency==='BRL';
+  const activePx=isBrl?S.btcBrl:S.btcPrice;
+  const usdBrl=S.usdBrl||1;
+
+  // Atualizar label do simulador
+  g('simLabel').textContent=isBrl?'Simulador — BRL/BTC':'Simulador — BTC/USDT';
+
+  // Se o modo mudou desde o snapshot → limpar (par diferente)
+  if(SIM.mode!==null && SIM.mode!==S.currency){
+    SIM.btcBought=null; SIM.entryPricePar=null; SIM.entryPriceBrl=null;
+    SIM.entryBrlAmount=null; SIM.entryTime=null; SIM.mode=null;
+    g('simInput').value='';
+  }
+
+  const hasEntry=SIM.btcBought!=null&&SIM.entryTime!=null;
+
+  if(!hasEntry){
+    g('simEntryInfo').innerHTML='Digite um valor para registrar a entrada';
+    g('simCurVal').textContent='—';
+    g('simCurSub').textContent='—';
+    g('simPnlVal').textContent='—';
+    g('simPnlVal').style.color='var(--mt)';
+    g('simPnlPct').textContent='aguardando entrada';
+    g('simCardPnl').style.borderColor='var(--bd)';
+    g('simCardVal').style.borderColor='var(--bd)';
+    return;
+  }
+
+  // ── Info da entrada (snapshot fixo) ──
+  const parLabel=isBrl?'BRL/BTC':'USDT/BTC';
+  const entryPriceStr=isBrl?fmtBrl(SIM.entryPricePar,2):fmtUsd(SIM.entryPricePar,2);
+  g('simEntryInfo').innerHTML=
+    `<strong>${SIM.entryTime}</strong> · Entrada registrada`
+    +`<br>Par: <strong>${parLabel}</strong> · Preço: <strong>${entryPriceStr}</strong>`
+    +` · BTC: <strong>${fmtBtcQty(SIM.btcBought)}</strong>`;
+
+  // ── Valor atual (preço vivo × BTC comprado) ──
+  if(!activePx||activePx<=0){
+    g('simCurVal').textContent='aguardando preço...';
+    return;
+  }
+  const curPriceBrl=isBrl?activePx:activePx*usdBrl;
+  const curValBrl=SIM.btcBought*curPriceBrl;
+  const curValUsd=isBrl?SIM.btcBought*(S.btcPrice||activePx/usdBrl):SIM.btcBought*activePx;
+
+  // Mostra o valor na moeda do par ativo
+  if(isBrl){
+    g('simCurVal').textContent=fmtBrl(curValBrl,2);
+    g('simCurSub').textContent=fmtUsd(curValUsd,2)+' USD · preço atual '+fmtBrl(activePx,0);
+  }else{
+    g('simCurVal').textContent=fmtUsd(curValUsd,2);
+    g('simCurSub').textContent=fmtBrl(curValBrl,0)+' BRL · preço atual '+fmtUsd(activePx,2);
+  }
+
+  // ── P&L em tempo real ──
+  // Calcula P&L na moeda do par ativo
+  const entryValNative=isBrl?SIM.entryBrlAmount:SIM.entryBrlAmount/(S.usdBrl||1);
+  const curValNative=isBrl?curValBrl:curValUsd;
+  const pnlNative=curValNative-entryValNative;
+  const pnlPct=(pnlNative/Math.abs(entryValNative))*100;
+  const pvEl=g('simPnlVal');
+  pvEl.textContent=(pnlNative>=0?'+':'')+(isBrl?fmtBrl(pnlNative,2):fmtUsd(pnlNative,2));
+  pvEl.style.color=pnlNative>0.01?'var(--gn)':pnlNative<-0.01?'var(--rd)':'var(--yw)';
+  g('simPnlPct').textContent=(pnlPct>=0?'+':'')+pnlPct.toFixed(3)+'%';
+  g('simCardPnl').style.borderColor=pnlNative>0.01?'var(--gn)':pnlNative<-0.01?'var(--rd)':'var(--bd)';
+  g('simCardVal').style.borderColor='rgba(247,147,26,0.4)';
+}
+
+function setStatus(s){
+  const e=g('dot');
+  e.className='dot'+(s==='ld'?' ld':s==='er'?' er':'');
+  e.textContent=s==='ld'?'CONECTANDO':s==='er'?'ERRO WS':'TEMPO REAL';
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// WEBSOCKET — Binance real-time (bookTicker para preço exato + ticker para stats)
+// FIX #2: usa @bookTicker para best bid/ask em tempo real, @ticker para stats 24h
+// ═══════════════════════════════════════════════════════════════════════
+function connectWS() {
+  if(S.ws){try{S.ws.close()}catch(e){}}
+  clearInterval(S.wsPingTimer);
+  // bookTicker = bid/ask em tempo real (< 100ms latência)
+  // ticker = stats 24h (chg%, high, low, vol)
+  // btcbrl = par nativo BRL — preço real do mercado brasileiro na Binance
+  const streams='btcusdt@bookTicker/btcusdt@ticker/ethusdt@ticker/btcbrl@bookTicker/btcbrl@ticker';
+  const url='wss://stream.binance.com:9443/stream?streams='+streams;
+  let ws;
+  try{ws=new WebSocket(url)}catch(e){setTimeout(connectWS,5000);return}
+  S.ws=ws;
+  setStatus('ld');
+
+  ws.onopen=()=>{
+    setStatus('live');
+    S.wsPingTimer=setInterval(()=>{
+      if(ws.readyState===1)ws.send(JSON.stringify({method:'ping'}));
+    },20000);
+  };
+  ws.onerror=()=>setStatus('er');
+  ws.onclose=()=>{clearInterval(S.wsPingTimer);setStatus('ld');setTimeout(connectWS,3000)};
+
+  ws.onmessage=ev=>{
+    try{
+      const msg=JSON.parse(ev.data);
+      const d=msg.data, stream=msg.stream||'';
+      if(!d)return;
+
+      // ── BTCUSDT bookTicker — preço USD em tempo real ──
+      if(stream.includes('bookTicker')&&d.s==='BTCUSDT'){
+        const prev=S.btcPrice;
+        const bid=parseFloat(d.b), ask=parseFloat(d.a);
+        const mid=(bid+ask)/2;
+        S.btcPrice=mid;
+        S.bestBid=bid;
+        S.bestAsk=ask;
+        if(prev!=null&&mid!==prev){
+          S.spark.push(mid);
+          if(S.spark.length>60)S.spark.shift();
+          // Flash de cor só quando está em modo USDT
+          if(S.currency==='USDT'){
+            const el=g('priceMain');
+            el.classList.remove('fu','fd');
+            void el.offsetWidth;
+            el.classList.add(mid>prev?'fu':'fd');
+            setTimeout(()=>el.classList.remove('fu','fd'),600);
+          }
+        }else if(prev==null){S.spark=[mid]}
+        renderPrices();
+        updateTicker();
+      }
+
+      // ── BTCBRL bookTicker — preço BRL nativo da Binance ──
+      if(stream.includes('bookTicker')&&d.s==='BTCBRL'){
+        const prev=S.btcBrl;
+        const bid=parseFloat(d.b), ask=parseFloat(d.a);
+        const mid=(bid+ask)/2;
+        S.btcBrl=mid;
+        if(prev!=null&&mid!==prev&&S.currency==='BRL'){
+          const el=g('priceMain');
+          el.classList.remove('fu','fd');
+          void el.offsetWidth;
+          el.classList.add(mid>prev?'fu':'fd');
+          setTimeout(()=>el.classList.remove('fu','fd'),600);
+        }else if(prev==null){/* primeira leitura */}
+        renderPrices();
+        updateTicker();
+      }
+
+      // ── tickers 24h ──
+      if(stream.includes('@ticker')){
+        const sym=d.s;
+        if(sym==='BTCUSDT'){
+          S.btcChg=parseFloat(d.P);
+          S.btcHigh=parseFloat(d.h);
+          S.btcLow=parseFloat(d.l);
+          S.btcVol=parseFloat(d.q);
+          if(S.btcPrice==null) S.btcPrice=parseFloat(d.c);
+        }else if(sym==='ETHUSDT'){
+          S.ethPrice=parseFloat(d.c);
+          S.ethChg=parseFloat(d.P);
+        }else if(sym==='BTCBRL'){
+          // Stats 24h do par nativo BRL
+          S.btcBrlChg=parseFloat(d.P);
+          S.btcBrlHigh=parseFloat(d.h);
+          S.btcBrlLow=parseFloat(d.l);
+          S.btcBrlVol=parseFloat(d.q); // volume em BRL
+          if(S.btcBrl==null) S.btcBrl=parseFloat(d.c);
+        }
+        renderPrices();
+        updateTicker();
+      }
+
+      const now=new Date().toLocaleTimeString('pt-BR');
+      g('lastTick').textContent=now;
+      g('lastUpd').textContent=now;
+    }catch(err){/* ignore malformed frame */}
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// USD/BRL
+// ═══════════════════════════════════════════════════════════════════════
+async function fetchUsdBrl(){
+  try{
+    const r=await fetch('https://economia.awesomeapi.com.br/json/last/USD-BRL',
+      {signal:AbortSignal.timeout(6000)});
+    if(!r.ok)throw new Error(r.status);
+    const d=await r.json();
+    S.usdBrl=parseFloat(d.USDBRL.bid);
+  }catch(e){
+    if(S.usdBrl==null)S.usdBrl=5.75;
+    console.warn('USD/BRL:',e.message);
+  }
+  renderPrices();
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// FUNDING + OI
+// ═══════════════════════════════════════════════════════════════════════
+async function fetchFunding(){
+  try{
+    const [rBtc,rEth,rOI,rOIHist]=await Promise.all([
+      fetch('https://fapi.binance.com/fapi/v1/premiumIndex?symbol=BTCUSDT',{signal:AbortSignal.timeout(6000)}).then(r=>r.json()),
+      fetch('https://fapi.binance.com/fapi/v1/premiumIndex?symbol=ETHUSDT',{signal:AbortSignal.timeout(6000)}).then(r=>r.json()),
+      fetch('https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT',{signal:AbortSignal.timeout(6000)}).then(r=>r.json()),
+      fetch('https://fapi.binance.com/futures/data/openInterestHist?symbol=BTCUSDT&period=1h&limit=25',{signal:AbortSignal.timeout(6000)}).then(r=>r.json()),
+    ]);
+    S.fr=parseFloat(rBtc.lastFundingRate);
+    S.markPx=parseFloat(rBtc.markPrice);
+    S.nextFund=parseInt(rBtc.nextFundingTime);
+    S.ethFr=parseFloat(rEth.lastFundingRate);
+    const oiBase=parseFloat(rOI.openInterest);
+    const oiNow=oiBase*(S.markPx||S.btcPrice||1);
+    if(Array.isArray(rOIHist)&&rOIHist.length>=2){
+      const oldest=parseFloat(rOIHist[0].sumOpenInterest)*(S.markPx||S.btcPrice||1);
+      S.oiChgVal=oiNow-oldest;
+    }
+    S.oiUsd=oiNow;
+    renderFunding();
+    computeBias();renderBias();updateTicker();
+    if(S.chartData.length)renderAnalysis();
+  }catch(e){console.warn('Funding:',e.message)}
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// ORDER BOOK — atualiza a cada 5s
+// FIX #3: volume em USD e BRL, média do dia, quem está vencendo
+// ═══════════════════════════════════════════════════════════════════════
+async function fetchOrderBook(){
+  // Usa o par correto conforme o modo selecionado
+  const symbol=S.currency==='BRL'?'BTCBRL':'BTCUSDT';
+  try{
+    const r=await fetch(`https://api.binance.com/api/v3/depth?symbol=${symbol}&limit=100`,
+      {signal:AbortSignal.timeout(6000)});
+    if(!r.ok) throw new Error('status '+r.status);
+    const d=await r.json();
+
+    let bidVol=0,askVol=0,bidValUsd=0,askValUsd=0;
+    d.bids.forEach(([p,q])=>{const pf=parseFloat(p),qf=parseFloat(q);bidVol+=qf;bidValUsd+=pf*qf});
+    d.asks.forEach(([p,q])=>{const pf=parseFloat(p),qf=parseFloat(q);askVol+=qf;askValUsd+=pf*qf});
+
+    S.bidVol=bidVol; S.askVol=askVol;
+    S.bidVolUsd=bidValUsd; S.askVolUsd=askValUsd;
+    S.bidPct=bidVol/(bidVol+askVol)*100;
+    S.bestBid=d.bids.length?parseFloat(d.bids[0][0]):S.bestBid;
+    S.bestAsk=d.asks.length?parseFloat(d.asks[0][0]):S.bestAsk;
+
+    // Acumular amostras do dia para média
+    S.dayBidSamples.push(bidVol);
+    S.dayAskSamples.push(askVol);
+    // Manter só as últimas 288 amostras (24h a cada 5 min = ~288)
+    if(S.dayBidSamples.length>288)S.dayBidSamples.shift();
+    if(S.dayAskSamples.length>288)S.dayAskSamples.shift();
+
+    renderOrderBook();
+    computeBias();renderBias();updateTicker();
+  }catch(e){console.warn('[fetchOrderBook]',e.message)}
+}
+
+function renderOrderBook(){
+  if(S.bidPct==null) return;
+  const buyPct=S.bidPct, sellPct=100-buyPct;
+  const isBrl=S.currency==='BRL';
+  g('lblOrderBook').textContent='Pressão de Compra vs Venda — Order Book '+(isBrl?'BTC/BRL':'BTC/USDT')+' · Binance (100 níveis)';
+  // Para converter BTC→valor monetário, usa o preço do par ativo
+  const activePx=isBrl?(S.btcBrl||S.btcPrice*(S.usdBrl||1)||0):S.btcPrice||0;
+  const brlRate=S.usdBrl||1;
+  // Atualiza labels das colunas de volume
+  g('lblBidMain').textContent=isBrl?'Vol Bids (BRL)':'Vol Bids (USD)';
+  g('lblAskMain').textContent=isBrl?'Vol Asks (BRL)':'Vol Asks (USD)';
+  g('lblBidAlt').textContent=isBrl?'Vol Bids (USD)':'Vol Bids (BRL)';
+  g('lblAskAlt').textContent=isBrl?'Vol Asks (USD)':'Vol Asks (BRL)';
+
+  g('pbBuy').style.width=buyPct.toFixed(1)+'%';
+  g('pbBuyPct').textContent=buyPct.toFixed(1)+'%';
+  g('pbSellPct').textContent=sellPct.toFixed(1)+'%';
+
+  // Volume em BTC (sempre BTC)
+  g('pbBidBtc').textContent=S.bidVol!=null?S.bidVol.toFixed(1)+' ₿':'—';
+  g('pbAskBtc').textContent=S.askVol!=null?S.askVol.toFixed(1)+' ₿':'—';
+
+  // Volume em moeda ativa e alternativa
+  const bidMon=S.bidVol!=null?S.bidVol*activePx:null;
+  const askMon=S.askVol!=null?S.askVol*activePx:null;
+  g('pbBidUsd').textContent=bidMon!=null?(isBrl?fmtBigBrl(bidMon):fmtBig(bidMon)):'—';
+  g('pbAskUsd').textContent=askMon!=null?(isBrl?fmtBigBrl(askMon):fmtBig(askMon)):'—';
+  // Alternativa: se BRL mostra USD, se USD mostra BRL
+  g('pbBidBrl').textContent=bidMon!=null?(isBrl?fmtBig(bidMon/brlRate):fmtBigBrl(bidMon*brlRate)):'—';
+  g('pbAskBrl').textContent=askMon!=null?(isBrl?fmtBig(askMon/brlRate):fmtBigBrl(askMon*brlRate)):'—';
+
+  // Razão e spread
+  if(S.bidVol&&S.askVol){
+    const rat=S.bidVol/S.askVol;
+    const re=g('pbRatio');
+    re.textContent=rat.toFixed(3);
+    re.className='pst-val '+(rat>1.05?'pos':rat<0.95?'neg':'neu');
+  }
+  // Spread em moeda ativa
+  const sp=S.bestAsk&&S.bestBid?S.bestAsk-S.bestBid:null;
+  g('pbSpread').textContent=sp!=null?(isBrl?fmtBrl(sp*(S.btcBrl?S.btcBrl/S.btcPrice:brlRate),0):fmtUsd(sp,2)):'—';
+
+  // Sinal instantâneo
+  const sig=g('pressSignal');
+  if(buyPct>=62){
+    sig.textContent='🟢 PRESSÃO DE COMPRA — bids dominam '+buyPct.toFixed(1)+'%';
+    sig.className='press-signal buy';
+  }else if(sellPct>=62){
+    sig.textContent='🔴 PRESSÃO DE VENDA — asks dominam '+sellPct.toFixed(1)+'%';
+    sig.className='press-signal sell';
+  }else{
+    sig.textContent='⚡ MERCADO EQUILIBRADO — bids '+buyPct.toFixed(1)+'% · asks '+sellPct.toFixed(1)+'%';
+    sig.className='press-signal neu';
+  }
+
+  // Vencedor do dia
+  const avgBid=S.dayBidSamples.reduce((a,b)=>a+b,0)/Math.max(1,S.dayBidSamples.length);
+  const avgAsk=S.dayAskSamples.reduce((a,b)=>a+b,0)/Math.max(1,S.dayAskSamples.length);
+  const avgBidPct=avgBid/(avgBid+avgAsk)*100;
+  const avgAskPct=100-avgBidPct;
+  const avgBidMon=avgBid*activePx, avgAskMon=avgAsk*activePx;
+  const fmtM=v=>isBrl?fmtBigBrl(v):fmtBig(v);
+
+  const win=g('pressWinner');
+  const sub=g('pressSub');
+  if(S.dayBidSamples.length<3){
+    win.textContent='—';sub.textContent='Acumulando amostras do dia...';win.style.color='var(--yw)';
+  }else if(avgBidPct>avgAskPct+2){
+    win.textContent='🟢 COMPRADORES lideram o dia';win.style.color='var(--gn)';
+    sub.innerHTML=`Média bids: <strong>${avgBidPct.toFixed(1)}%</strong> · asks: ${avgAskPct.toFixed(1)}%<br>Vol compras: ${fmtM(avgBidMon)}<br>Vol vendas: ${fmtM(avgAskMon)}<br><span style="color:var(--mt)">${S.dayBidSamples.length} amostras</span>`;
+  }else if(avgAskPct>avgBidPct+2){
+    win.textContent='🔴 VENDEDORES lideram o dia';win.style.color='var(--rd)';
+    sub.innerHTML=`Média asks: <strong>${avgAskPct.toFixed(1)}%</strong> · bids: ${avgBidPct.toFixed(1)}%<br>Vol vendas: ${fmtM(avgAskMon)}<br>Vol compras: ${fmtM(avgBidMon)}<br><span style="color:var(--mt)">${S.dayAskSamples.length} amostras</span>`;
+  }else{
+    win.textContent='⚡ DISPUTA — sem vencedor claro';win.style.color='var(--yw)';
+    sub.innerHTML=`Média bids: ${avgBidPct.toFixed(1)}% · asks: ${avgAskPct.toFixed(1)}%<br><span style="color:var(--mt)">${S.dayBidSamples.length} amostras</span>`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// ANTHROPIC API — FIX #1: system prompt + parser robusto
+// ═══════════════════════════════════════════════════════════════════════
+async function claude(systemMsg,userMsg,tools){
+  const body={
+    model:'claude-sonnet-4-20250514',
+    max_tokens:2048,
+    system:systemMsg,
+    messages:[{role:'user',content:userMsg}]
+  };
+  if(tools) body.tools=tools;
+  const r=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'
+    },
+    body:JSON.stringify(body),
+    signal:AbortSignal.timeout(50000),
+  });
+  if(!r.ok){const t=await r.text();throw new Error('HTTP '+r.status+': '+t.slice(0,160))}
+  const d=await r.json();
+  if(d.error)throw new Error(d.error.message||JSON.stringify(d.error));
+  return d;
+}
+function extractText(data){
+  return(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+}
+function parseFirstJSON(raw,opener,closer){
+  if(!raw)return null;
+  const clean=raw.replace(/```[\w]*\n?/g,'').replace(/```/g,'').trim();
+  const s=clean.indexOf(opener);
+  if(s===-1)return null;
+  let depth=0;
+  for(let i=s;i<clean.length;i++){
+    if(clean[i]===opener)depth++;
+    else if(clean[i]===closer)depth--;
+    if(depth===0){try{return JSON.parse(clean.substring(s,i+1))}catch{return null}}
+  }
+  return null;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// NEWS — fontes públicas com CORS liberado, sem autenticação
+// Cascata: CryptoCompare → CoinGecko → CoinDesk public
+// Funciona quando o arquivo é aberto localmente (file://)
+// ═══════════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════════
+// NEWS — Sistema de notícias em tempo real
+// • Busca paralela em todas as fontes simultaneamente
+// • Acumula notícias — nunca remove as antigas, só adiciona novas no topo
+// • Deduplicação por título para nunca repetir
+// • Atualiza a cada 90 segundos
+// • Contador regressivo visível
+// ═══════════════════════════════════════════════════════════════════════
+
+const NEWS_STATE = {
+  seen: new Set(),       // títulos já vistos (deduplicação permanente)
+  all: [],               // acúmulo de todas as notícias da sessão
+  lastFetch: null,       // timestamp da última busca bem-sucedida
+  fetchCount: 0,         // quantas buscas foram feitas
+  nextTimer: null,
+  cdTimer: null,
+};
+
+const NEWS_INTERVAL = 90; // segundos entre atualizações
+
+function inferSentiment(title){
+  const t=(title||'').toLowerCase();
+  const bull=['surge','rally','high','gain','bull','rise','jump','soar','record','ath','break','adopt','approve','etf','institutional','inflow','pump','breakout','recovery','rebound'];
+  const bear=['crash','drop','fall','bear','dump','low','plunge','decline','ban','hack','scam','fear','sell','down','loss','liquidat','warning','sink','tumble'];
+  let b=0,br=0;
+  bull.forEach(w=>{if(t.includes(w))b++});
+  bear.forEach(w=>{if(t.includes(w))br++});
+  return b>br?'bullish':br>b?'bearish':'neutral';
+}
+
+function minsAgo(ts){
+  const ms=typeof ts==='number'&&ts<1e12?ts*1000:typeof ts==='number'?ts:new Date(ts).getTime();
+  return Math.max(0,Math.round((Date.now()-ms)/60000));
+}
+
+function isBtcNews(t='',s=''){
+  return /bitcoin|btc|satoshi|halving|lightning|\bcrypto\b/.test((t+' '+s).toLowerCase());
+}
+
+// ── Fontes ──────────────────────────────────────────────────────────────
+
+async function newsFromCryptoCompare(){
+  const r=await fetch(
+    'https://min-api.cryptocompare.com/data/v2/news/?lang=EN&categories=BTC&limit=20&sortOrder=latest',
+    {signal:AbortSignal.timeout(8000)}
+  );
+  if(!r.ok) throw new Error('CC '+r.status);
+  const d=await r.json();
+  if(!Array.isArray(d.Data)||!d.Data.length) throw new Error('CC vazio');
+  return d.Data.filter(a=>isBtcNews(a.title,a.body)).slice(0,10).map(a=>({
+    title:a.title,
+    source:a.source_info?.name||a.source||'CryptoCompare',
+    ts:a.published_on*1000,
+    minutesAgo:minsAgo(a.published_on),
+    sentiment:inferSentiment(a.title),
+    summary:(a.body||'').replace(/<[^>]*>/g,'').slice(0,100),
+    url:a.url||'',
+  }));
+}
+
+async function newsFromMessari(){
+  const r=await fetch('https://data.messari.io/api/v1/news/bitcoin?limit=10',{signal:AbortSignal.timeout(8000)});
+  if(!r.ok) throw new Error('Messari '+r.status);
+  const d=await r.json();
+  return (d.data||[]).slice(0,10).map(a=>({
+    title:a.title,
+    source:a.author?.name||'Messari',
+    ts:new Date(a.published_at).getTime(),
+    minutesAgo:minsAgo(a.published_at),
+    sentiment:inferSentiment(a.title),
+    summary:(a.content||'').replace(/<[^>]*>/g,'').slice(0,100),
+    url:a.url||'',
+  }));
+}
+
+async function newsFromRss(feedUrl,sourceName){
+  const r=await fetch(
+    'https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(feedUrl)+'&count=10',
+    {signal:AbortSignal.timeout(8000)}
+  );
+  if(!r.ok) throw new Error(sourceName+' rss '+r.status);
+  const d=await r.json();
+  if(d.status!=='ok'||!Array.isArray(d.items)||!d.items.length) throw new Error(sourceName+' rss empty');
+  return d.items.filter(a=>isBtcNews(a.title,a.description)).slice(0,10).map(a=>({
+    title:a.title,
+    source:sourceName,
+    ts:new Date(a.pubDate).getTime(),
+    minutesAgo:minsAgo(a.pubDate),
+    sentiment:inferSentiment(a.title),
+    summary:(a.description||'').replace(/<[^>]*>/g,'').slice(0,100),
+    url:a.link||'',
+  }));
+}
+
+async function newsFromCoinDesk(){
+  const r=await fetch('https://data-api.coindesk.com/news/v1/article/list?limit=15&lang=EN',{signal:AbortSignal.timeout(8000)});
+  if(!r.ok) throw new Error('CoinDesk '+r.status);
+  const d=await r.json();
+  const items=(d.Data||d.data||[]).filter(a=>isBtcNews(a.TITLE||a.title,''));
+  return items.slice(0,10).map(a=>({
+    title:a.TITLE||a.title,
+    source:a.SOURCE_DATA?.NAME||'CoinDesk',
+    ts:(a.PUBLISHED_ON||0)*1000,
+    minutesAgo:minsAgo(a.PUBLISHED_ON||0),
+    sentiment:inferSentiment(a.TITLE||a.title),
+    summary:(a.SUBTITLE||'').slice(0,100),
+    url:a.URL||a.url||'',
+  }));
+}
+
+// ── Fetch paralelo + acumulação ──────────────────────────────────────────
+
+async function fetchNews(){
+  // Atualiza visual de status
+  const dot=g('newsLiveDot');
+  const info=g('newsUpdateInfo');
+  if(dot) dot.style.background='var(--ac)';
+  if(info) info.textContent='atualizando...';
+
+  // Busca paralela em todas as fontes
+  const results=await Promise.allSettled([
+    newsFromCryptoCompare(),
+    newsFromMessari(),
+    newsFromRss('https://cointelegraph.com/rss','CoinTelegraph'),
+    newsFromRss('https://decrypt.co/feed','Decrypt'),
+    newsFromCoinDesk(),
+  ]);
+
+  // Coleta todos os artigos de todas as fontes que funcionaram
+  let newArticles=[];
+  results.forEach((r,i)=>{
+    if(r.status==='fulfilled'&&Array.isArray(r.value)){
+      newArticles=[...newArticles,...r.value];
+      console.log('[news] fonte',i,'✓',r.value.length,'artigos');
+    } else if(r.status==='rejected'){
+      console.warn('[news] fonte',i,'✗',r.reason?.message||r.reason);
+    }
+  });
+
+  if(newArticles.length===0){
+    if(NEWS_STATE.all.length===0){
+      g('nl').innerHTML='<div class="nl-msg" style="color:var(--rd)">⚠ Não foi possível carregar notícias. Tentando novamente...</div>';
+    }
+    if(dot) dot.style.background='var(--rd)';
+    if(info) info.textContent='falhou · retentando em '+NEWS_INTERVAL+'s';
+    scheduleNextFetch();
+    return;
+  }
+
+  // Filtra apenas artigos NOVOS (não vistos antes)
+  const sentOk=['bullish','bearish','neutral'];
+  let added=0;
+  newArticles.forEach(a=>{
+    const key=a.title.slice(0,60).toLowerCase().trim();
+    if(NEWS_STATE.seen.has(key)) return;
+    NEWS_STATE.seen.add(key);
+    NEWS_STATE.all.unshift({
+      title:String(a.title||'').slice(0,140),
+      titlePt:null,
+      source:String(a.source||'').slice(0,40),
+      ts:a.ts||Date.now(),
+      minutesAgo:Math.max(0,parseInt(a.minutesAgo)||0),
+      sentiment:sentOk.includes(a.sentiment)?a.sentiment:'neutral',
+      summary:String(a.summary||'').replace(/<[^>]*>/g,'').slice(0,100),
+      url:String(a.url||''),
+      isNew:NEWS_STATE.fetchCount>0, // marca como nova se não é a carga inicial
+    });
+    added++;
+  });
+
+  // Mantém max 40 notícias na lista acumulada
+  if(NEWS_STATE.all.length>40) NEWS_STATE.all=NEWS_STATE.all.slice(0,40);
+
+  NEWS_STATE.lastFetch=Date.now();
+  NEWS_STATE.fetchCount++;
+
+  // Ordena por timestamp desc
+  NEWS_STATE.all.sort((a,b)=>(b.ts||0)-(a.ts||0));
+
+  // Atualiza S.news para compatibilidade com bias/ticker
+  S.news=NEWS_STATE.all.slice(0,6);
+  let sc=0;
+  S.news.forEach(n=>{if(n.sentiment==='bullish')sc++;else if(n.sentiment==='bearish')sc--;});
+  S.newsSentiment=sc/Math.max(S.news.length,1);
+
+  // Atualiza status
+  if(dot){
+    dot.style.background=added>0?'var(--gn)':'var(--yw)';
+    dot.style.boxShadow=added>0?'0 0 6px var(--gn)':'none';
+    dot.style.animation=added>0?'pulse 2s ease-in-out infinite':'none';
+  }
+  if(info) info.textContent=added>0?'+'+added+' nova'+(added===1?'':'s')+' · '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'sem novidades · '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+
+  renderNews();
+  computeBias();renderBias();updateTicker();
+  if(S.chartData.length)renderAnalysis();
+  translateNewsTitles();
+
+  scheduleNextFetch();
+}
+
+function scheduleNextFetch(){
+  clearTimeout(NEWS_STATE.nextTimer);
+  clearInterval(NEWS_STATE.cdTimer);
+
+  let remaining=NEWS_INTERVAL;
+  const info=g('newsUpdateInfo');
+
+  NEWS_STATE.cdTimer=setInterval(()=>{
+    remaining--;
+    if(remaining<=0){
+      clearInterval(NEWS_STATE.cdTimer);
+      return;
+    }
+    // Só mostra countdown se não houve notícias novas recentemente
+    if(info&&!info.textContent.includes('nova')){
+      info.textContent='próxima busca em '+remaining+'s';
+    }
+    // Actualiza minutesAgo dos artigos a cada minuto
+    if(remaining%60===0){
+      NEWS_STATE.all.forEach(n=>{if(n.ts) n.minutesAgo=minsAgo(n.ts);});
+      renderNews();
+    }
+  },1000);
+
+  NEWS_STATE.nextTimer=setTimeout(fetchNews, NEWS_INTERVAL*1000);
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// CHART — Binance Klines — FIX #4: eixo BRL à esquerda
+// ═══════════════════════════════════════════════════════════════════════
+const BNHOSTS=['https://api.binance.com','https://api1.binance.com','https://api2.binance.com'];
+
+async function fetchKlines(interval,limit){
+  // Usa o par nativo do modo selecionado: BRL mode → BTCBRL, USDT mode → BTCUSDT
+  const symbol=S.currency==='BRL'?'BTCBRL':'BTCUSDT';
+  for(const host of BNHOSTS){
+    try{
+      const r=await fetch(`${host}/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`,
+        {signal:AbortSignal.timeout(8000)});
+      if(!r.ok)continue;
+      return await r.json();
+    }catch(e){/* try next */}
+  }
+  throw new Error('Todos os hosts Binance falharam');
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// HOLDERS ENGINE — LTH / STH proxy from price + volume klines
+// ═══════════════════════════════════════════════════════════════════════
+
+const H_STATE = {
+  data:[],interval:'1d',limit:365,period:'1y',
+  zoom:1,        // horizontal zoom multiplier (1 = fit to container)
+  height:560,    // canvas height in px
+  // cached computed arrays
+  lthScore:[],sthScore:[],accIdx:[],closes:[],
+};
+
+function initHoldersBtns(){
+  // Period buttons
+  document.querySelectorAll('.htf-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('.htf-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      H_STATE.period  =btn.dataset.hperiod;
+      H_STATE.interval=btn.dataset.hint;
+      H_STATE.limit   =parseInt(btn.dataset.hlimit);
+      loadHoldersData();
+    });
+  });
+
+  // Zoom buttons
+  document.querySelectorAll('[data-hzoom]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('[data-hzoom]').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      H_STATE.zoom=parseFloat(btn.dataset.hzoom);
+      if(H_STATE.closes.length) drawHoldersChart(H_STATE.data,H_STATE.lthScore,H_STATE.sthScore,H_STATE.accIdx,H_STATE.closes);
+    });
+  });
+
+  // Height buttons
+  document.querySelectorAll('[data-hheight]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('[data-hheight]').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      H_STATE.height=parseInt(btn.dataset.hheight);
+      if(H_STATE.closes.length) drawHoldersChart(H_STATE.data,H_STATE.lthScore,H_STATE.sthScore,H_STATE.accIdx,H_STATE.closes);
+    });
+  });
+
+  // Mousewheel zoom on canvas wrap
+  const wrap=g('holdersScrollWrap');
+  if(wrap){
+    wrap.addEventListener('wheel',ev=>{
+      if(!ev.ctrlKey&&!ev.metaKey) return; // only ctrl+scroll to zoom
+      ev.preventDefault();
+      const dir=ev.deltaY>0?-1:1;
+      const zooms=[0.25,0.5,1,2,4,8];
+      let idx=zooms.findIndex(z=>z>=H_STATE.zoom);
+      if(idx===-1)idx=zooms.length-1;
+      idx=Math.max(0,Math.min(zooms.length-1,idx+dir));
+      H_STATE.zoom=zooms[idx];
+      document.querySelectorAll('[data-hzoom]').forEach(b=>{
+        b.classList.toggle('active',parseFloat(b.dataset.hzoom)===H_STATE.zoom);
+      });
+      if(H_STATE.closes.length) drawHoldersChart(H_STATE.data,H_STATE.lthScore,H_STATE.sthScore,H_STATE.accIdx,H_STATE.closes);
+    },{passive:false});
+  }
+}
+
+async function loadHoldersData(){
+  const ol=g('holdersOverlay');
+  if(ol){ol.textContent='Carregando dados...';ol.classList.remove('hidden');ol.style.display='flex';}
+  try{
+    const sym=S.currency==='BRL'?'BTCBRL':'BTCUSDT';
+    let raw=null;
+    for(const host of BNHOSTS){
+      try{
+        const r=await fetch(
+          `${host}/api/v3/klines?symbol=${sym}&interval=${H_STATE.interval}&limit=${H_STATE.limit}`,
+          {signal:AbortSignal.timeout(9000)}
+        );
+        if(!r.ok) continue;
+        raw=await r.json();
+        break;
+      }catch(e){continue;}
+    }
+    if(!raw||!raw.length) throw new Error('Sem dados');
+    H_STATE.data=raw.map(k=>({
+      t:parseInt(k[0]),o:parseFloat(k[1]),h:parseFloat(k[2]),
+      l:parseFloat(k[3]),c:parseFloat(k[4]),v:parseFloat(k[5]),qv:parseFloat(k[7]),
+    }));
+    computeHolders();
+    if(ol){ol.classList.add('hidden');ol.style.display='none';}
+  }catch(e){
+    console.warn('[Holders]',e.message);
+    if(ol){ol.textContent='⚠ Erro ao carregar dados: '+e.message;ol.style.display='flex';}
+  }
+}
+
+function computeHolders(){
+  const data=H_STATE.data;
+  const n=data.length;
+  if(n<10) return;
+
+  const closes=data.map(d=>d.c);
+  const volumes=data.map(d=>d.v);
+
+  function rollingZScore(arr,w){
+    return arr.map((v,i)=>{
+      if(i<w) return 0;
+      const sl=arr.slice(i-w,i);
+      const m=sl.reduce((a,b)=>a+b,0)/w;
+      const std=Math.sqrt(sl.reduce((s,x)=>s+(x-m)**2,0)/w)||1;
+      return(v-m)/std;
+    });
+  }
+  const volZ=rollingZScore(volumes,20);
+
+  function pctChg(arr,i,back){
+    if(i<back) return 0;
+    return(arr[i]-arr[i-back])/arr[i-back]*100;
+  }
+
+  const lthScore=closes.map((c,i)=>{
+    if(i<5) return 0;
+    const chg1=pctChg(closes,i,1);
+    const chg5=pctChg(closes,i,Math.min(5,i));
+    const vz=volZ[i];
+    if(chg1<-1&&vz>0.5)  return  vz*Math.abs(chg1)*0.1;
+    if(chg1>2 &&vz>1.0)  return -vz*chg1*0.05;
+    if(chg5<-5&&vz>0.3)  return  vz*0.3;
+    return chg1*vz*0.02;
+  });
+
+  const sthScore=closes.map((c,i)=>{
+    if(i<3) return 0;
+    const chg1=pctChg(closes,i,1);
+    const chg3=pctChg(closes,i,Math.min(3,i));
+    const vz=volZ[i];
+    if(chg1<-2&&vz>0.2)  return Math.abs(chg1)*vz*0.1;
+    if(chg3<-3&&vz>0)    return Math.abs(chg3)*0.15;
+    if(chg1>0 &&vz<-0.3) return -0.1;
+    return 0;
+  });
+
+  const accIdx=lthScore.map((l,i)=>Math.max(-1,Math.min(1,l-sthScore[i])));
+
+  // Cache
+  H_STATE.lthScore=lthScore;
+  H_STATE.sthScore=sthScore;
+  H_STATE.accIdx=accIdx;
+  H_STATE.closes=closes;
+
+  // Stats
+  const half=Math.floor(n/2);
+  const avg=(arr,a,b)=>arr.slice(a,b).reduce((x,y)=>x+y,0)/Math.max(1,b-a);
+  const lthRecent=avg(lthScore,half,n),lthPrev=avg(lthScore,0,half);
+  const sthRecent=avg(sthScore,half,n),sthPrev=avg(sthScore,0,half);
+  const accRecent=avg(accIdx,n-20,n);
+  const lthDom=lthRecent/(Math.abs(lthRecent)+Math.abs(sthRecent)+0.001)*100;
+  const lthDomPrev=lthPrev/(Math.abs(lthPrev)+Math.abs(sthPrev)+0.001)*100;
+  const sthMean=avg(sthScore,0,n),sthStd=Math.sqrt(sthScore.reduce((s,v)=>s+(v-sthMean)**2,0)/n)||1;
+  const capEvents=sthScore.filter(v=>v>sthMean+2*sthStd).length;
+
+  const fmt=v=>(v>=0?'+':'')+v.toFixed(2);
+  const hEl=(id,txt,cls)=>{const e=g(id);if(e){e.textContent=txt;if(cls!==undefined)e.className='hstat-chg '+cls;}};
+  hEl('hLthBuy',fmt(lthRecent));
+  const lthD=lthRecent-lthPrev;
+  hEl('hLthBuyChg',(lthD>=0?'▲ +':'▼ ')+lthD.toFixed(2)+' vs anterior',lthD>=0?'pos':'neg');
+  hEl('hSthSell',fmt(sthRecent));
+  const sthD=sthRecent-sthPrev;
+  hEl('hSthSellChg',(sthD<=0?'▼ melhora: ':'▲ piora: ')+Math.abs(sthD).toFixed(2),sthD<=0?'pos':'neg');
+  hEl('hLthDom',lthDom.toFixed(1)+'%');
+  const domD=lthDom-lthDomPrev;
+  hEl('hLthDomChg',(domD>=0?'▲ +':'▼ ')+domD.toFixed(1)+'% vs anterior',domD>=0?'pos':'neg');
+  const accEl=g('hAccIdx');
+  if(accEl){accEl.textContent=accRecent.toFixed(3);accEl.style.color=accRecent>0.05?'var(--gn)':accRecent<-0.05?'var(--rd)':'var(--yw)';}
+  hEl('hAccDesc',accRecent>0.1?'Acumulação forte':accRecent>0.02?'Acumulação leve':accRecent<-0.1?'Distribuição forte':accRecent<-0.02?'Distribuição leve':'Equilibrado');
+  hEl('hCapEvent',String(capEvents));
+  hEl('hCapDesc','event'+(capEvents!==1?'os':'o')+' de capitulação STH');
+
+  const sig=g('holdersSignal'),sTitle=g('hSigTitle'),sDesc=g('hSigDesc');
+  if(sig&&sTitle&&sDesc){
+    if(accRecent>0.1&&lthDom>55){
+      sig.style.borderColor='var(--gn)';sTitle.style.color='var(--gn)';
+      sTitle.textContent='🟢 ACUMULAÇÃO — LTH estão comprando';
+      sDesc.textContent=`Holders de longo prazo dominam (${lthDom.toFixed(1)}%). Sinal histórico de fundo ou pré-rally. ${capEvents} evento(s) de capitulação STH.`;
+    } else if(accRecent<-0.1||lthDom<35){
+      sig.style.borderColor='var(--rd)';sTitle.style.color='var(--rd)';
+      sTitle.textContent='🔴 DISTRIBUIÇÃO — LTH estão vendendo';
+      sDesc.textContent=`LTH distribuindo posições (dominância: ${lthDom.toFixed(1)}%). Possível topo ou consolidação. ${capEvents} evento(s) de capitulação STH.`;
+    } else if(capEvents>3){
+      sig.style.borderColor='var(--yw)';sTitle.style.color='var(--yw)';
+      sTitle.textContent='⚡ CAPITULAÇÃO STH — Holders de curto prazo vendendo';
+      sDesc.textContent=`${capEvents} eventos de pânico de curto prazo. LTH ainda dominam (${lthDom.toFixed(1)}%). Pode sinalizar oportunidade de entrada.`;
+    } else {
+      sig.style.borderColor='var(--bd)';sTitle.style.color='var(--mt)';
+      sTitle.textContent='⚪ EQUILÍBRIO — Sem sinal claro';
+      sDesc.textContent=`Comportamento equilibrado. LTH: ${lthDom.toFixed(1)}%. Índice acumulação: ${accRecent.toFixed(3)}.`;
+    }
+  }
+
+  drawHoldersChart(data,lthScore,sthScore,accIdx,closes);
+}
+
+function drawHoldersChart(data,lthScore,sthScore,accIdx,closes){
+  const canvas=g('holdersCanvas');
+  if(!canvas||!data.length) return;
+
+  // Currency mode — declared once here, used throughout
+  const isBrl=S.currency==='BRL';
+  const brl=S.usdBrl||1;
+
+  const scrollWrap=g('holdersScrollWrap');
+  const containerW=scrollWrap?scrollWrap.clientWidth:800;
+  const n=data.length;
+  const H=H_STATE.height;
+  const DPR=devicePixelRatio||1;
+  const zoom=H_STATE.zoom;
+
+  // When zoom < 1 ("Tudo") → fit to container. Otherwise expand canvas.
+  const W=zoom<=1 ? Math.max(containerW,300) : Math.max(containerW,Math.round(containerW*zoom));
+
+  // Min bar width so bars are always visible
+  const PAD={top:12,right:72,bottom:30,left:10};
+  const cW=W-PAD.left-PAD.right;
+  const minBW=zoom>=4?6:zoom>=2?4:zoom>=1?2:1;
+  const bW=Math.max(minBW,Math.min(16,(cW/n)*0.72));
+
+  canvas.width=W*DPR; canvas.height=H*DPR;
+  canvas.style.width=W+'px'; canvas.style.height=H+'px';
+  const ctx=canvas.getContext('2d');
+  ctx.scale(DPR,DPR);
+
+  const cH=H-PAD.top-PAD.bottom;
+  const splitY=PAD.top+Math.floor(cH*0.60);
+  const chartH=splitY-PAD.top;
+  const idxH=H-PAD.bottom-splitY-6;
+
+  ctx.clearRect(0,0,W,H);
+
+  const xS=i=>PAD.left+(n>1?i/(n-1):0)*cW;
+  const yMnP=Math.min(...closes)*0.96,yMxP=Math.max(...closes)*1.04;
+  const yP=v=>PAD.top+chartH-((v-yMnP)/(yMxP-yMnP))*chartH;
+
+  // ── Bar area ──────────────────────────────────────────────────────
+  const barAreaH=chartH*0.42;
+  const barBase=PAD.top+chartH;
+  const scMax=Math.max(0.01,...lthScore.map(Math.abs),...sthScore.map(Math.abs));
+
+  // Grid lines
+  ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=1;
+  [0,0.25,0.5,0.75,1].forEach(t=>{
+    const y=PAD.top+Math.round(chartH*t);
+    ctx.beginPath();ctx.moveTo(PAD.left,y);ctx.lineTo(W-PAD.right,y);ctx.stroke();
+  });
+
+  // ── Price Bands (faixas de preço) ────────────────────────────────────
+  // isBrl and brl already declared at function top
+  const toNative=v=>isBrl?v*brl:v; // convert USD level to native currency
+  // Key levels: ATH, round psychological levels, and dynamic support/resistance
+  // Always in native currency (USD or BRL via conversion)
+
+  // Static psychological levels in USD (converted if in BRL mode)
+  const staticLevels=[
+    {v:100000,lbl:'$100k',color:'rgba(255,216,77,0.6)',dash:[4,3]},
+    {v:90000, lbl:'$90k', color:'rgba(255,216,77,0.35)',dash:[3,4]},
+    {v:80000, lbl:'$80k', color:'rgba(255,216,77,0.25)',dash:[2,4]},
+    {v:70000, lbl:'$70k', color:'rgba(247,147,26,0.4)', dash:[3,3]},
+    {v:60000, lbl:'$60k', color:'rgba(247,147,26,0.3)', dash:[2,4]},
+    {v:50000, lbl:'$50k', color:'rgba(74,158,255,0.35)',dash:[3,3]},
+    {v:40000, lbl:'$40k', color:'rgba(74,158,255,0.25)',dash:[2,4]},
+    {v:30000, lbl:'$30k', color:'rgba(74,158,255,0.4)', dash:[3,3]},
+    {v:20000, lbl:'$20k', color:'rgba(180,142,255,0.4)',dash:[3,3]},
+    {v:10000, lbl:'$10k', color:'rgba(180,142,255,0.3)',dash:[2,4]},
+  ];
+
+  // Dynamic levels from actual data — máxima, mínima e meio do período
+  const pivotLevels=[];
+  if(closes.length>=2){
+    const pMax=Math.max(...closes), pMin=Math.min(...closes);
+    const pMid=(pMax+pMin)/2;
+    const addPivot=(v,lbl,color)=>{
+      if(v>yMnP*0.95&&v<yMxP*1.05) pivotLevels.push({v,lbl,color,dash:[1,3]});
+    };
+    addPivot(pMax, 'Máx período','rgba(255,77,106,0.5)');
+    addPivot(pMin, 'Mín período','rgba(0,228,159,0.5)');
+    addPivot(pMid, 'Mid range',  'rgba(255,255,255,0.18)');
+  }
+
+  // Draw all levels that fall within visible y range
+  const allLevels=[
+    ...staticLevels.map(l=>({...l,v:toNative(l.v),lbl:isBrl?l.lbl.replace('$','R$'+(Math.round(toNative(l.v)/1000))+'k').split('R$').pop()&&('R$'+Math.round(toNative(l.v)/1000)+'k'):l.lbl})),
+    ...pivotLevels
+  ];
+
+  ctx.save();
+  ctx.font='9px "DM Mono",monospace';
+  allLevels.forEach(lvl=>{
+    const yv=yP(lvl.v);
+    if(yv<PAD.top-2||yv>PAD.top+chartH+2) return; // out of visible range
+    ctx.strokeStyle=lvl.color;
+    ctx.lineWidth=1;
+    ctx.setLineDash(lvl.dash||[3,3]);
+    ctx.beginPath();ctx.moveTo(PAD.left,yv);ctx.lineTo(W-PAD.right,yv);ctx.stroke();
+    // Label at right edge
+    ctx.setLineDash([]);
+    ctx.fillStyle=lvl.color.replace(/[\d.]+\)$/,'0.9)');
+    ctx.textAlign='left';
+    ctx.fillText(lvl.lbl,W-PAD.right+3,yv-2);
+  });
+  ctx.restore();
+  data.forEach((_,i)=>{
+    const x=xS(i);
+    const lth=lthScore[i],sth=sthScore[i];
+    const lthH=Math.max(2,(Math.abs(lth)/scMax)*barAreaH);
+    const sthH=Math.max(2,(Math.abs(sth)/scMax)*barAreaH);
+    // LTH (left half of bar slot)
+    const lthX=x-bW/2;
+    if(lth>0){
+      const alpha=lth>scMax*0.4?0.85:0.45;
+      ctx.fillStyle=`rgba(0,228,159,${alpha})`;
+      ctx.fillRect(lthX,barBase-lthH,bW*0.55,lthH);
+    } else if(lth<0){
+      ctx.fillStyle='rgba(0,228,159,0.18)';
+      ctx.fillRect(lthX,barBase,bW*0.55,lthH);
+    }
+    // STH (right half)
+    const sthX=x-bW/2+bW*0.48;
+    if(sth>0){
+      const alpha=sth>scMax*0.4?0.82:0.42;
+      ctx.fillStyle=`rgba(255,77,106,${alpha})`;
+      ctx.fillRect(sthX,barBase-sthH,bW*0.55,sthH);
+    }
+  });
+
+  // Price line (on top of bars)
+  ctx.beginPath();ctx.strokeStyle='rgba(247,147,26,0.9)';ctx.lineWidth=1.8;ctx.setLineDash([]);
+  closes.forEach((c,i)=>{const x=xS(i),y=yP(c);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+  ctx.stroke();
+
+  // Price Y labels
+  ctx.fillStyle='#4e5a66';ctx.font='10px "DM Mono",monospace';ctx.textAlign='left';
+  [0,0.25,0.5,0.75,1].forEach(t=>{
+    const val=yMxP-(yMxP-yMnP)*t;
+    const y=yP(val);
+    const txt=val>=1e6?`${isBrl?'R$':'$'}${(val/1e6).toFixed(1)}M`:val>=1000?`${isBrl?'R$':'$'}${Math.round(val/1000)}k`:`${isBrl?'R$':'$'}${Math.round(val)}`;
+    ctx.fillText(txt,W-PAD.right+4,y+3);
+  });
+
+  // Bar legend labels on Y axis
+  ctx.fillStyle='rgba(0,228,159,0.5)';ctx.font='9px "DM Mono",monospace';
+  ctx.fillText('LTH↑',W-PAD.right+4,barBase-barAreaH*0.6);
+  ctx.fillStyle='rgba(255,77,106,0.5)';
+  ctx.fillText('STH↑',W-PAD.right+4,barBase-barAreaH*0.3);
+
+  // Separator
+  ctx.strokeStyle='rgba(255,255,255,0.1)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(PAD.left,splitY+3);ctx.lineTo(W-PAD.right,splitY+3);ctx.stroke();
+
+  // ── Accumulation Index strip ──────────────────────────────────────
+  const idxBase=splitY+4+idxH/2;
+  const idxScl=idxH/2*0.88;
+  const idxMax=Math.max(0.01,...accIdx.map(Math.abs));
+
+  // Zero line
+  ctx.strokeStyle='rgba(255,255,255,0.07)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(PAD.left,idxBase);ctx.lineTo(W-PAD.right,idxBase);ctx.stroke();
+
+  // Area fill
+  ctx.beginPath();
+  accIdx.forEach((v,i)=>{const x=xS(i),y=idxBase-(v/idxMax)*idxScl;i===0?ctx.moveTo(x,idxBase):null;ctx.lineTo(x,y);});
+  for(let i=n-1;i>=0;i--) ctx.lineTo(xS(i),idxBase);
+  ctx.closePath();ctx.fillStyle='rgba(74,158,255,0.13)';ctx.fill();
+
+  // Line
+  ctx.beginPath();ctx.strokeStyle='rgba(74,158,255,0.75)';ctx.lineWidth=1.4;
+  accIdx.forEach((v,i)=>{const x=xS(i),y=idxBase-(v/idxMax)*idxScl;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+  ctx.stroke();
+
+  // ACC IDX label + current value
+  ctx.fillStyle='#4e5a66';ctx.font='9px "DM Mono",monospace';ctx.textAlign='left';
+  ctx.fillText('ACC',W-PAD.right+4,splitY+15);
+  ctx.fillText('IDX',W-PAD.right+4,splitY+25);
+  const lastAcc=accIdx[n-1]!=null?accIdx[n-1]:0;
+  ctx.fillStyle=lastAcc>0?'var(--gn)':lastAcc<0?'var(--rd)':'var(--yw)';
+  ctx.fillText(lastAcc.toFixed(2),W-PAD.right+4,splitY+37);
+
+  // X axis labels — intelligently spaced
+  ctx.fillStyle='#4e5a66';ctx.textAlign='center';ctx.font='9px "DM Mono",monospace';
+  const minPxBetweenLabels=64;
+  const labelStep=Math.max(1,Math.round(minPxBetweenLabels/((cW)/n)));
+  for(let i=0;i<n;i+=labelStep){
+    const d=new Date(data[i].t);
+    const lbl=d.toLocaleDateString('pt-BR',n>60?{month:'2-digit',year:'2-digit'}:{day:'2-digit',month:'2-digit'});
+    ctx.fillText(lbl,xS(i),H-PAD.bottom+14);
+  }
+  // Always label last candle
+  const dl=new Date(data[n-1].t);
+  ctx.fillText(dl.toLocaleDateString('pt-BR',n>60?{month:'2-digit',year:'2-digit'}:{day:'2-digit',month:'2-digit'}),xS(n-1),H-PAD.bottom+14);
+
+  // Update zoom info
+  const zInfo=g('hZoomInfo');
+  if(zInfo) zInfo.textContent=`${n} candles · barra ${bW.toFixed(1)}px · Ctrl+scroll para zoom`;
+
+  // ── Tooltip ───────────────────────────────────────────────────────
+  canvas.onmousemove=ev=>{
+    const rect=canvas.getBoundingClientRect();
+    const mx=(ev.clientX-rect.left)*(W/rect.width);
+    const idx=Math.max(0,Math.min(n-1,Math.round((mx-PAD.left)/cW*(n-1))));
+    const d=data[idx];
+    const tip=g('holdersTip');
+    if(!tip) return;
+    const fmtP=v=>v>=1e6?`${isBrl?'R$':'$'}${(v/1e6).toFixed(2)}M`:`${isBrl?'R$':'$'}${Math.round(v/1000)}k`;
+    const lth=lthScore[idx],sth=sthScore[idx],acc=accIdx[idx];
+    tip.style.display='block';
+    const tipX=ev.clientX-rect.left;
+    tip.style.left=(tipX>rect.width/2?tipX-190:tipX+14)+'px';
+    tip.style.top='8px';
+    tip.innerHTML=`
+      <div style="color:var(--mt);font-size:10px;margin-bottom:4px;border-bottom:1px solid var(--bd);padding-bottom:3px">
+        ${new Date(d.t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'})}
+      </div>
+      <div style="margin-bottom:2px">Preço: <span style="color:var(--ac);font-weight:600">${fmtP(d.c)}</span></div>
+      <div>Vol: <span style="color:var(--mt)">${d.v.toFixed(0)} BTC</span></div>
+      <div style="margin-top:4px;padding-top:4px;border-top:1px solid var(--bd)">
+        <div>LTH Score: <span style="color:${lth>=0?'var(--gn)':'var(--rd)'};font-weight:600">${lth.toFixed(4)}</span></div>
+        <div>STH Score: <span style="color:${sth>0?'var(--rd)':'var(--gn)'}">${sth.toFixed(4)}</span></div>
+        <div>Acc Index: <span style="color:${acc>=0?'var(--gn)':'var(--rd)'};font-weight:600">${acc.toFixed(4)}</span></div>
+      </div>
+      <div style="margin-top:4px;font-size:10px;color:var(--mt)">
+        ${acc>0.1?'🟢 LTH acumulando':acc<-0.1?'🔴 Distribuição/pânico':'⚪ Neutro'}
+      </div>`;
+  };
+  canvas.onmouseleave=()=>{const t=g('holdersTip');if(t)t.style.display='none';};
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════
+// END HOLDERS ENGINE
+// ═══════════════════════════════════════════════════════════════════════
+
+async function loadChart(interval,limit){
+  const overlay=g('chartOverlay');
+  overlay.textContent='Carregando histórico...';
+  overlay.classList.remove('hidden');
+  try{
+    const raw=await fetchKlines(interval,limit);
+    S.chartData=raw.map(k=>({
+      t:parseInt(k[0]),o:parseFloat(k[1]),h:parseFloat(k[2]),
+      l:parseFloat(k[3]),c:parseFloat(k[4]),v:parseFloat(k[5]),
+    }));
+    drawChart();
+    overlay.classList.add('hidden');
+    computeForecast();
+    renderForecast();
+    drawMRI();
+    renderAnalysis();
+  }catch(e){
+    overlay.textContent='⚠ Erro ao carregar gráfico: '+e.message;
+    console.error('Chart load:',e);
+  }
+}
+
+function detectPivots(data,lookback){
+  lookback=lookback||Math.max(3,Math.round(data.length/30));
+  const tops=[],bottoms=[];
+  for(let i=lookback;i<data.length-lookback;i++){
+    const hi=data[i].h,lo=data[i].l;
+    let isTop=true,isBot=true;
+    for(let j=i-lookback;j<=i+lookback;j++){
+      if(j===i)continue;
+      if(data[j].h>=hi)isTop=false;
+      if(data[j].l<=lo)isBot=false;
+    }
+    if(isTop)tops.push(i);
+    if(isBot)bottoms.push(i);
+  }
+  return{tops,bottoms};
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// FORECAST ENGINE
+// ═══════════════════════════════════════════════════════════════════════
+function computeForecast(){
+  const data=S.chartData;
+  if(!data||data.length<30){S.forecast=null;return}
+  const closes=data.map(d=>d.c);
+  const n=closes.length;
+  const P=closes[n-1];
+  const logRets=[];
+  for(let i=1;i<n;i++)logRets.push(Math.log(closes[i]/closes[i-1]));
+  const mu=logRets.reduce((a,b)=>a+b,0)/logRets.length;
+  const variance=logRets.reduce((a,b)=>a+(b-mu)**2,0)/logRets.length;
+  const sigma=Math.sqrt(variance);
+  const intervalDays={'1m':1/1440,'5m':1/288,'15m':1/96,'1h':1/24,'4h':1/6,'1d':1,'3d':3,'1w':7};
+  const daysPerCandle=intervalDays[S.chartInterval]||1;
+  const sigmaDay=sigma/Math.sqrt(daysPerCandle);
+  const muDay=mu/daysPerCandle;
+  const window20=closes.slice(-20);
+  const xs=window20.map((_,i)=>i);
+  const ys=window20;
+  const xm=xs.reduce((a,b)=>a+b,0)/xs.length;
+  const ym=ys.reduce((a,b)=>a+b,0)/ys.length;
+  const slope=xs.reduce((s,x,i)=>s+(x-xm)*(ys[i]-ym),0)/xs.reduce((s,x)=>s+(x-xm)**2,0);
+  const slopePctDay=(slope/P)*100/daysPerCandle;
+  const bb20=closes.slice(-20);
+  const bbMean=bb20.reduce((a,b)=>a+b,0)/20;
+  const bbStd=Math.sqrt(bb20.reduce((s,v)=>s+(v-bbMean)**2,0)/20);
+  const bbZ=(P-bbMean)/(bbStd||1);
+  const trendBias=Math.tanh(slopePctDay*5)*0.002;
+  const bbBias=(-bbZ)*0.001;
+  const muAdj=muDay+trendBias+bbBias;
+  function adjForecast(t){
+    const drift=(muAdj-sigmaDay**2/2)*t;
+    const band=sigmaDay*Math.sqrt(t);
+    const med=P*Math.exp(drift);
+    const lo=P*Math.exp(drift-1.645*band);
+    const hi=P*Math.exp(drift+1.645*band);
+    const z2=-(drift)/band;
+    const probUp=1-normalCDF(z2);
+    return{med,lo,hi,probUp,pctChange:(med/P-1)*100};
+  }
+  S.forecast={
+    day:adjForecast(1),week:adjForecast(7),month:adjForecast(30),year:adjForecast(365),
+    sigmaDay,muDay,slopePctDay,bbZ,sampleSize:n,
+  };
+}
+
+function normalCDF(x){
+  const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+  const sign=x<0?-1:1;
+  x=Math.abs(x)/Math.SQRT2;
+  const t=1/(1+p*x);
+  const y=1-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-x*x);
+  return 0.5*(1+sign*y);
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// DRAW CHART — eixo X dinâmico por timeframe, MA200, Log Regression, Fibonacci
+// ═══════════════════════════════════════════════════════════════════════
+
+// Formata o label do eixo X de acordo com o intervalo selecionado
+function fmtXLabel(ms, interval) {
+  const d = new Date(ms);
+  const pad = n => String(n).padStart(2,'0');
+  const months=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  if(interval==='1m'||interval==='5m'||interval==='15m'){
+    return pad(d.getHours())+':'+pad(d.getMinutes());
+  }
+  if(interval==='1h'){
+    // 1S usa 1h — mostrar dia/mês + hora
+    return pad(d.getDate())+'/'+pad(d.getMonth()+1)+' '+pad(d.getHours())+'h';
+  }
+  if(interval==='4h'){
+    // 1M usa 4h — mostrar dia/mês
+    return pad(d.getDate())+'/'+pad(d.getMonth()+1);
+  }
+  if(interval==='1d'){
+    return pad(d.getDate())+'/'+pad(d.getMonth()+1);
+  }
+  // 3d, 1w — mês abreviado/ano
+  return months[d.getMonth()]+'/'+String(d.getFullYear()).slice(2);
+}
+
+function drawChart(){
+  const canvas=g('chartCanvas');
+  const scrollWrap=g('chartScrollWrap');
+  const containerW=Math.max(scrollWrap?scrollWrap.clientWidth:800,300);
+  const zoom=S.chartZoom||1;
+  // Expand canvas width with zoom; fit to container when zoom≤1
+  const W=zoom<=1?containerW:Math.round(containerW*zoom);
+  const H=S.chartHeight||520;
+  const DPR=devicePixelRatio||1;
+
+  canvas.width=W*DPR; canvas.height=H*DPR;
+  canvas.style.width=W+'px'; canvas.style.height=H+'px';
+  // Also set wrap height explicitly
+  const wrap=g('chartWrap');
+  if(wrap){wrap.style.height=H+'px';}
+
+  const ctx=canvas.getContext('2d');
+  ctx.scale(DPR,DPR);
+
+  const data=S.chartData;
+  if(!data||data.length<2)return;
+
+  const brl=S.usdBrl||1;
+  const isBrl=S.currency==='BRL';
+  const interval=S.chartInterval||'3d';
+
+  const PAD={top:20,right:80,bottom:34,left:80};
+  const cW=W-PAD.left-PAD.right;
+  const cH=H-PAD.top-PAD.bottom;
+  // Mais linhas de grade em gráficos mais altos → leitura mais precisa
+  const gridLines=H>=700?8:H>=500?6:4;
+
+  // Y scale — based on actual data range
+  let yMin=Infinity,yMax=-Infinity;
+  data.forEach(d=>{yMin=Math.min(yMin,d.l);yMax=Math.max(yMax,d.h)});
+  const yRange=yMax-yMin||1;
+  const yScale=v=>PAD.top+cH-((v-yMin)/yRange)*cH;
+  const xScale=i=>PAD.left+(data.length>1?i/(data.length-1):0)*cW;
+  const minCW=zoom>=4?6:zoom>=2?3:zoom>=1?1:1;
+  const candleW=Math.max(minCW,Math.min(16,(cW/data.length)*0.7));
+  const volMax=Math.max(...data.map(d=>d.v))||1;
+  const volH=cH*0.15;
+
+  // ── MA arrays ──────────────────────────────────────────────────────
+  const ma20=[],ma50=[],ma200=[];
+  for(let i=0;i<data.length;i++){
+    ma20.push(i>=19  ? data.slice(i-19,i+1).reduce((s,d)=>s+d.c,0)/20   : null);
+    ma50.push(i>=49  ? data.slice(i-49,i+1).reduce((s,d)=>s+d.c,0)/50   : null);
+    ma200.push(i>=199? data.slice(i-199,i+1).reduce((s,d)=>s+d.c,0)/200 : null);
+  }
+
+  // ── Logarithmic Regression ─────────────────────────────────────────
+  // y = a + b*ln(x+1)  fitted over all candles by least squares
+  function computeLogRegression(closes){
+    const n=closes.length;
+    if(n<10)return null;
+    // Transform x: use index 1..n mapped to ln scale
+    const xs=closes.map((_,i)=>Math.log(i+1));
+    const ys=closes;
+    const xm=xs.reduce((a,b)=>a+b,0)/n;
+    const ym=ys.reduce((a,b)=>a+b,0)/n;
+    const num=xs.reduce((s,x,i)=>s+(x-xm)*(ys[i]-ym),0);
+    const den=xs.reduce((s,x)=>s+(x-xm)**2,0);
+    const b=den!==0?num/den:0;
+    const a=ym-b*xm;
+    return closes.map((_,i)=>a+b*Math.log(i+1));
+  }
+  const logReg=computeLogRegression(data.map(d=>d.c));
+
+  // ── Fibonacci retracement ─────────────────────────────────────────
+  // Swing high and low of the VISIBLE data
+  const fibHigh=yMax;
+  const fibLow=yMin;
+  const fibDiff=fibHigh-fibLow;
+  const fibLevels=[
+    {r:0,    label:'0%',    color:'rgba(255,216,77,0.35)'},
+    {r:0.236,label:'23.6%', color:'rgba(255,165,50,0.40)'},
+    {r:0.382,label:'38.2%', color:'rgba(255,216,77,0.55)'},
+    {r:0.5,  label:'50%',   color:'rgba(255,216,77,0.65)'},
+    {r:0.618,label:'61.8%', color:'rgba(255,216,77,0.75)'},
+    {r:0.786,label:'78.6%', color:'rgba(255,140,50,0.50)'},
+    {r:1,    label:'100%',  color:'rgba(255,216,77,0.35)'},
+  ];
+
+  // ── Bollinger Bands (20 period, 2σ) ────────────────────────────────
+  const bollUpper=[],bollMid=[],bollLower=[];
+  for(let i=0;i<data.length;i++){
+    if(i<19){bollUpper.push(null);bollMid.push(null);bollLower.push(null);continue;}
+    const slice=data.slice(i-19,i+1).map(d=>d.c);
+    const mean=slice.reduce((a,b)=>a+b,0)/20;
+    const std=Math.sqrt(slice.reduce((s,v)=>s+(v-mean)**2,0)/20);
+    bollMid.push(mean);
+    bollUpper.push(mean+2*std);
+    bollLower.push(mean-2*std);
+  }
+
+  // ── Pivots ─────────────────────────────────────────────────────────
+  const {tops,bottoms}=detectPivots(data);
+
+  // ── Main paint function ────────────────────────────────────────────
+  function paint(){
+    ctx.clearRect(0,0,W,H);
+
+    // ── Fibonacci horizontal bands (draw first = behind everything) ──
+    if(S.showFib){
+    fibLevels.forEach(fl=>{
+      const priceLevel=fibHigh-fl.r*fibDiff;
+      const y=yScale(priceLevel);
+      // Subtle horizontal fill between levels not implemented — just lines
+      ctx.beginPath();
+      ctx.strokeStyle=fl.color;
+      ctx.lineWidth=fl.r===0.618||fl.r===0.382?1.2:0.8;
+      ctx.setLineDash([5,6]);
+      ctx.moveTo(PAD.left,y);ctx.lineTo(W-PAD.right,y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Label on left edge
+      ctx.fillStyle=fl.color.replace(/[\d.]+\)$/,'0.9)');
+      ctx.font='9px "DM Mono",monospace';
+      ctx.textAlign='right';
+      const fmtFib=isBrl
+        ?(priceLevel>=1e6?'R$'+(priceLevel/1e6).toFixed(1)+'M':priceLevel>=1000?'R$'+Math.round(priceLevel/1000)+'k':'R$'+Math.round(priceLevel))
+        :'$'+Math.round(priceLevel/1000)+'k';
+      ctx.fillText(fl.label+' '+fmtFib, PAD.left-3, y-2);
+    });
+    } // end showFib
+
+    // ── Grid lines + Y axis labels ──
+    ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=1;ctx.setLineDash([]);
+    for(let i=0;i<=gridLines;i++){
+      const y=PAD.top+(cH/gridLines)*i;
+      ctx.beginPath();ctx.moveTo(PAD.left,y);ctx.lineTo(W-PAD.right,y);ctx.stroke();
+      const val=yMax-((yMax-yMin)/gridLines)*i;
+      const mainTxt=isBrl
+        ?(val>=1e6?'R$'+(val/1e6).toFixed(1)+'M':val>=1000?'R$'+Math.round(val/1000)+'k':'R$'+Math.round(val))
+        :fmtUsd0(val);
+      const altTxt=isBrl
+        ?fmtUsd0(val/brl)
+        :(val*brl>=1e6?'R$'+((val*brl)/1e6).toFixed(1)+'M':val*brl>=1000?'R$'+Math.round(val*brl/1000)+'k':'R$'+Math.round(val*brl));
+      ctx.fillStyle='#4e5a66';ctx.font='11px "DM Mono",monospace';ctx.textAlign='left';
+      ctx.fillText(mainTxt,W-PAD.right+5,y+4);
+      ctx.textAlign='right';ctx.fillStyle='rgba(247,147,26,0.55)';
+      ctx.fillText(altTxt,PAD.left-5,y+4);
+    }
+
+    // ── X axis labels — dynamic by timeframe ──
+    ctx.fillStyle='#4e5a66';ctx.font='10px "DM Mono",monospace';ctx.textAlign='center';
+    // Choose smart label count based on canvas width
+    const maxLabels=Math.max(4,Math.min(8,Math.floor(cW/80)));
+    const lblStep=Math.max(1,Math.floor((data.length-1)/maxLabels));
+    for(let i=0;i<data.length;i+=lblStep){
+      const x=xScale(i);
+      ctx.fillText(fmtXLabel(data[i].t,interval),x,H-PAD.bottom+16);
+    }
+    // Always show last candle label
+    if((data.length-1)%lblStep!==0){
+      ctx.fillText(fmtXLabel(data[data.length-1].t,interval),xScale(data.length-1),H-PAD.bottom+16);
+    }
+
+    // ── Volume bars ──
+    data.forEach((d,i)=>{
+      const x=xScale(i),vh=volH*(d.v/volMax);
+      ctx.fillStyle=d.c>=d.o?'rgba(0,228,159,0.18)':'rgba(255,77,106,0.18)';
+      ctx.fillRect(x-candleW/2,PAD.top+cH-vh,candleW,vh);
+    });
+
+    // ── Candles ──
+    data.forEach((d,i)=>{
+      const x=xScale(i),col=d.c>=d.o?'#00e49f':'#ff4d6a';
+      ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1;ctx.setLineDash([]);
+      ctx.beginPath();ctx.moveTo(x,yScale(d.h));ctx.lineTo(x,yScale(d.l));ctx.stroke();
+      const bT=yScale(Math.max(d.o,d.c)),bB=yScale(Math.min(d.o,d.c)),bH=Math.max(1,bB-bT);
+      candleW>=2?ctx.fillRect(x-candleW/2,bT,candleW,bH):ctx.fillRect(x-0.5,bT,1,bH);
+    });
+
+    // ── Logarithmic Regression line ──
+    if(S.showLogReg && logReg){
+      ctx.beginPath();
+      ctx.strokeStyle='rgba(0,228,159,0.7)';
+      ctx.lineWidth=1.8;
+      ctx.setLineDash([6,4]);
+      let started=false;
+      logReg.forEach((v,i)=>{
+        if(v==null||isNaN(v))return;
+        const x=xScale(i),y=yScale(v);
+        if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Label at right end
+      if(logReg[data.length-1]){
+        ctx.fillStyle='rgba(0,228,159,0.8)';
+        ctx.font='9px "DM Mono",monospace';ctx.textAlign='right';
+        ctx.fillText('LOG REG',W-PAD.right-2,yScale(logReg[data.length-1])-3);
+      }
+    }
+
+    // ── Bollinger Bands ──
+    if(S.showBoll){
+      // Filled band between upper and lower
+      ctx.beginPath();
+      ctx.setLineDash([]);
+      // Upper band line going right, then lower band going left (closed path for fill)
+      let firstValid=true;
+      for(let i=0;i<data.length;i++){
+        if(bollUpper[i]==null)continue;
+        const x=xScale(i),y=yScale(bollUpper[i]);
+        if(firstValid){ctx.moveTo(x,y);firstValid=false;}else ctx.lineTo(x,y);
+      }
+      for(let i=data.length-1;i>=0;i--){
+        if(bollLower[i]==null)continue;
+        ctx.lineTo(xScale(i),yScale(bollLower[i]));
+      }
+      ctx.closePath();
+      ctx.fillStyle='rgba(180,100,255,0.07)';
+      ctx.fill();
+      // Upper band stroke
+      ctx.beginPath();ctx.strokeStyle='rgba(180,100,255,0.55)';ctx.lineWidth=1;
+      firstValid=true;
+      bollUpper.forEach((v,i)=>{
+        if(v==null)return;
+        const x=xScale(i),y=yScale(v);
+        if(firstValid){ctx.moveTo(x,y);firstValid=false;}else ctx.lineTo(x,y);
+      });
+      ctx.stroke();
+      // Lower band stroke
+      ctx.beginPath();ctx.strokeStyle='rgba(180,100,255,0.55)';ctx.lineWidth=1;
+      firstValid=true;
+      bollLower.forEach((v,i)=>{
+        if(v==null)return;
+        const x=xScale(i),y=yScale(v);
+        if(firstValid){ctx.moveTo(x,y);firstValid=false;}else ctx.lineTo(x,y);
+      });
+      ctx.stroke();
+      // Middle band (MA20 dashed in purple when BB active)
+      ctx.beginPath();ctx.strokeStyle='rgba(180,100,255,0.4)';ctx.lineWidth=1;ctx.setLineDash([3,4]);
+      firstValid=true;
+      bollMid.forEach((v,i)=>{
+        if(v==null)return;
+        const x=xScale(i),y=yScale(v);
+        if(firstValid){ctx.moveTo(x,y);firstValid=false;}else ctx.lineTo(x,y);
+      });
+      ctx.stroke();ctx.setLineDash([]);
+      // Labels at right edge
+      const lastI=bollUpper.reduce((l,v,i)=>v!=null?i:l,-1);
+      if(lastI>=0){
+        ctx.font='9px "DM Mono",monospace';ctx.textAlign='left';
+        ctx.fillStyle='rgba(180,100,255,0.8)';
+        ctx.fillText('BB+',W-PAD.right+5,yScale(bollUpper[lastI])+3);
+        ctx.fillText('BB−',W-PAD.right+5,yScale(bollLower[lastI])+3);
+      }
+    }
+
+    // ── MA20 ──
+    ctx.setLineDash([]);
+    ctx.beginPath();ctx.strokeStyle='rgba(247,147,26,0.85)';ctx.lineWidth=1.5;
+    let started=false;
+    ma20.forEach((v,i)=>{
+      if(v==null)return;
+      const x=xScale(i),y=yScale(v);
+      if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+
+    // ── MA50 ──
+    ctx.beginPath();ctx.strokeStyle='rgba(74,158,255,0.75)';ctx.lineWidth=1.5;
+    started=false;
+    ma50.forEach((v,i)=>{
+      if(v==null)return;
+      const x=xScale(i),y=yScale(v);
+      if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+
+    // ── MA200 ──
+    if(ma200.some(v=>v!=null)){
+      ctx.beginPath();ctx.strokeStyle='rgba(180,142,255,0.8)';ctx.lineWidth=2;
+      ctx.setLineDash([]);
+      started=false;
+      ma200.forEach((v,i)=>{
+        if(v==null)return;
+        const x=xScale(i),y=yScale(v);
+        if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y);
+      });
+      ctx.stroke();
+      // Label at last visible MA200
+      const lastMa200Idx=ma200.reduce((last,v,i)=>v!=null?i:last,-1);
+      if(lastMa200Idx>=0){
+        ctx.fillStyle='rgba(180,142,255,0.85)';
+        ctx.font='9px "DM Mono",monospace';ctx.textAlign='left';
+        ctx.fillText('MA200',W-PAD.right+5,yScale(ma200[lastMa200Idx])+3);
+      }
+    }
+
+    // ── Pivot tops ──
+    tops.forEach(i=>{
+      const x=xScale(i),y=yScale(data[i].h)-12;
+      ctx.fillStyle='rgba(255,216,77,0.95)';ctx.setLineDash([]);
+      ctx.beginPath();ctx.moveTo(x,y+9);ctx.lineTo(x-5,y);ctx.lineTo(x+5,y);ctx.closePath();ctx.fill();
+      if(candleW>=3){
+        ctx.fillStyle='rgba(255,216,77,0.8)';
+        ctx.font='9px "DM Mono",monospace';ctx.textAlign='center';
+        const v=data[i].h;
+        ctx.fillText(isBrl?'R$'+Math.round(v/1000)+'k':'$'+Math.round(v/1000)+'k',x,y-3);
+      }
+    });
+
+    // ── Pivot bottoms ──
+    bottoms.forEach(i=>{
+      const x=xScale(i),y=yScale(data[i].l)+3;
+      ctx.fillStyle='rgba(74,158,255,0.95)';ctx.setLineDash([]);
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-5,y+9);ctx.lineTo(x+5,y+9);ctx.closePath();ctx.fill();
+      if(candleW>=3){
+        ctx.fillStyle='rgba(74,158,255,0.8)';
+        ctx.font='9px "DM Mono",monospace';ctx.textAlign='center';
+        const v=data[i].l;
+        ctx.fillText(isBrl?'R$'+Math.round(v/1000)+'k':'$'+Math.round(v/1000)+'k',x,y+20);
+      }
+    });
+  }
+
+  paint();
+
+  // ── Crosshair + tooltip ──
+  const tip=g('chartTip');
+  canvas.onmousemove=ev=>{
+    const rect=canvas.getBoundingClientRect();
+    const mouseX=ev.clientX-rect.left;
+    const rawIdx=(mouseX-PAD.left)/cW*(data.length-1);
+    const idx=Math.round(rawIdx);
+    if(idx<0||idx>=data.length){tip.style.display='none';paint();return}
+    const d=data[idx];
+    const isUp=d.c>=d.o;
+    const col=isUp?'#00e49f':'#ff4d6a';
+    const cx=xScale(idx),cy=yScale(d.c);
+    paint();
+    ctx.setLineDash([3,4]);ctx.strokeStyle='rgba(255,255,255,0.12)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(cx,PAD.top);ctx.lineTo(cx,H-PAD.bottom);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(PAD.left,cy);ctx.lineTo(W-PAD.right,cy);ctx.stroke();
+    ctx.setLineDash([]);
+    const tipW=220;
+    const tipLeft=mouseX+14+tipW>W?mouseX-tipW-6:mouseX+14;
+    tip.style.left=tipLeft+'px';tip.style.top='10px';tip.style.display='block';
+    const isTop=tops.includes(idx);
+    const isBot=bottoms.includes(idx);
+    const pivotTag=isTop?'<span style="color:#ffd84d;margin-left:6px">▼ TOPO</span>':
+                   isBot?'<span style="color:#4a9eff;margin-left:6px">▲ FUNDO</span>':'';
+    // Fibonacci level proximity
+    const closestFib=fibLevels.reduce((best,fl)=>{
+      const lv=fibHigh-fl.r*fibDiff;
+      const dist=Math.abs(d.c-lv)/d.c;
+      return dist<best.dist?{dist,label:fl.label,r:fl.r}:best;
+    },{dist:Infinity,label:'',r:0});
+    const fibTag=closestFib.dist<0.005?`<span style="color:rgba(255,216,77,0.9);margin-left:6px">Fib ${closestFib.label}</span>`:'';
+    // MA200 line value at hover
+    const ma200Val=ma200[idx];
+    const logVal=logReg?logReg[idx]:null;
+    const bollU=bollUpper[idx],bollL=bollLower[idx];
+    tip.innerHTML=`
+      <div style="color:var(--mt);margin-bottom:3px;font-size:10px">${fmtDate(d.t)} ${fmtXLabel(d.t,interval)}${pivotTag}${fibTag}</div>
+      <div>Abert: <span style="color:${col}">${isBrl?fmtBrl(d.o,0):fmtUsd(d.o,2)} · ${isBrl?fmtUsd(d.o/brl,2):fmtBrl(d.o*brl,0)}</span></div>
+      <div>Fech:  <span style="color:${col}">${isBrl?fmtBrl(d.c,0):fmtUsd(d.c,2)} · ${isBrl?fmtUsd(d.c/brl,2):fmtBrl(d.c*brl,0)}</span></div>
+      <div>Máx:   <span style="color:#00e49f">${isBrl?fmtBrl(d.h,0):fmtUsd(d.h,2)} · ${isBrl?fmtUsd(d.h/brl,2):fmtBrl(d.h*brl,0)}</span></div>
+      <div>Mín:   <span style="color:#ff4d6a">${isBrl?fmtBrl(d.l,0):fmtUsd(d.l,2)} · ${isBrl?fmtUsd(d.l/brl,2):fmtBrl(d.l*brl,0)}</span></div>
+      <div>Vol:   <span style="color:var(--mt)">${curBig(d.v*d.c)}</span></div>
+      ${ma200Val?`<div>MA200: <span style="color:rgba(180,142,255,0.9)">${isBrl?fmtBrl(ma200Val,0):fmtUsd(ma200Val,2)}</span></div>`:''}
+      ${logVal?`<div>LogReg: <span style="color:rgba(0,228,159,0.8)">${isBrl?fmtBrl(logVal,0):fmtUsd(logVal,2)}</span></div>`:''}
+      ${bollU?`<div>BB+: <span style="color:rgba(180,100,255,0.9)">${isBrl?fmtBrl(bollU,0):fmtUsd(bollU,2)}</span> / BB−: <span style="color:rgba(180,100,255,0.9)">${isBrl?fmtBrl(bollL,0):fmtUsd(bollL,2)}</span></div>`:''}`;
+  };
+  canvas.onmouseleave=()=>{tip.style.display='none';paint()};
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// RENDER FORECAST
+// ═══════════════════════════════════════════════════════════════════════
+function renderForecast(){
+  const fc=S.forecast;
+  if(!fc){
+    ['Day','Week','Month','Year'].forEach(p=>{
+      g('fc'+p+'Dir').textContent='—';
+      g('fc'+p+'Range').textContent='Dados insuficientes';
+      g('fc'+p+'Meta').textContent='—';
+    });
+    return;
+  }
+  const brl=S.usdBrl||1;
+  const isBrl=S.currency==='BRL';
+  // No modo BRL os klines já vêm em BRL — fc.lo/med/hi estão em BRL
+  // No modo USDT estão em USD
+  function fmt1(v){ return isBrl?fmtBrl(v,0):fmtUsd(v,2); }
+  function fmt2(v){ return isBrl?fmtUsd(v/brl,2):fmtBrl(v*brl,0); }
+
+  function renderPeriod(key,fc){
+    const dir=g('fc'+key+'Dir');
+    const range=g('fc'+key+'Range');
+    const bar=g('fc'+key+'Bar');
+    const meta=g('fc'+key+'Meta');
+    const pct=fc.pctChange,prob=fc.probUp;
+    if(pct>2){dir.textContent='ALTA';dir.className='fc-dir up'}
+    else if(pct<-2){dir.textContent='BAIXA';dir.className='fc-dir dn'}
+    else{dir.textContent='LATERAL';dir.className='fc-dir flat'}
+    const sign=pct>=0?'+':'';
+    range.innerHTML=`
+      <span style="color:#4e5a66">90% CI: </span>
+      <span style="color:#ff4d6a">${fmt1(fc.lo)}</span>
+      <span style="color:#4e5a66"> — </span>
+      <span style="color:#00e49f">${fmt1(fc.hi)}</span>
+      <br><span style="font-weight:600">${sign}${pct.toFixed(1)}%</span>
+      <span style="color:#4e5a66;font-size:11px"> mediana ${fmt1(fc.med)} · ${fmt2(fc.med)}</span>`;
+    const probPct=Math.round(prob*100);
+    bar.style.width=probPct+'%';
+    bar.style.background=probPct>55?'#00e49f':probPct<45?'#ff4d6a':'#ffd84d';
+    meta.innerHTML=`Prob. alta: <strong style="color:${probPct>50?'#00e49f':'#ff4d6a'}">${probPct}%</strong>`;
+  }
+
+  renderPeriod('Day',fc.day);
+  renderPeriod('Week',fc.week);
+  renderPeriod('Month',fc.month);
+  renderPeriod('Year',fc.year);
+
+  const volAnn=(fc.sigmaDay*Math.sqrt(365)*100).toFixed(1);
+  const trend=fc.slopePctDay>=0?'+':'';
+  g('fcMethods').innerHTML=`
+    <strong>Modelos usados:</strong><br>
+    GBM log-normal · Volatilidade histórica<br>
+    Regressão linear (20 candles)<br>
+    Bollinger Band z-score<br><br>
+    Par: <strong>${isBrl?'BTCBRL':'BTCUSDT'}</strong><br>
+    Vol. anualizada: <strong>${volAnn}%</strong><br>
+    Tendência: <strong>${trend}${fc.slopePctDay.toFixed(3)}%/dia</strong><br>
+    BB z-score: <strong>${fc.bbZ.toFixed(2)}σ</strong><br>
+    Amostra: <strong>${fc.sampleSize} candles</strong>`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// BIAS ENGINE — F[4] = pressão order book
+// ═══════════════════════════════════════════════════════════════════════
+function computeBias(){
+  const F={};
+  const fr=S.fr||0;
+  if(fr>0.0005)       F[0]={s:-0.9,l:'Funding extremo — longs',c:'neg'};
+  else if(fr>0.0001)  F[0]={s:-0.65,l:'Overextended long',c:'neg'};
+  else if(fr>0.00005) F[0]={s:-0.25,l:'Leve viés long',c:'neg'};
+  else if(fr<-0.0001) F[0]={s:0.5,l:'Overextended short',c:'pos'};
+  else if(fr<-0.00005)F[0]={s:0.2,l:'Leve viés short',c:'pos'};
+  else                F[0]={s:0,l:'Funding neutro',c:'neu'};
+
+  const oiC=S.oiChgVal||0,prDown=(S.btcChg||0)<0;
+  if(oiC<0&&prDown)       F[1]={s:-0.5,l:'OI caindo c/ preço',c:'neg'};
+  else if(oiC>0&&!prDown) F[1]={s:0.5,l:'OI + preço subindo',c:'pos'};
+  else if(oiC>0&&prDown)  F[1]={s:-0.3,l:'Novos longs vs tendência',c:'neg'};
+  else                    F[1]={s:0,l:'OI neutro',c:'neu'};
+
+  const c=S.btcChg||0;
+  if(c>3)      F[2]={s:0.5,l:'+'+c.toFixed(1)+'% 24h',c:'pos'};
+  else if(c>1) F[2]={s:0.25,l:'+'+c.toFixed(1)+'% 24h',c:'pos'};
+  else if(c<-4)F[2]={s:-0.5,l:c.toFixed(1)+'% 24h',c:'neg'};
+  else if(c<-1)F[2]={s:-0.25,l:c.toFixed(1)+'% 24h',c:'neg'};
+  else         F[2]={s:0,l:c.toFixed(1)+'% 24h',c:'neu'};
+
+  const ns=S.newsSentiment;
+  if(ns>0.5)       F[3]={s:0.4,l:'Notícias bullish',c:'pos'};
+  else if(ns>0.2)  F[3]={s:0.2,l:'Leve otimismo',c:'pos'};
+  else if(ns<-0.5) F[3]={s:-0.4,l:'Notícias bearish',c:'neg'};
+  else if(ns<-0.2) F[3]={s:-0.2,l:'Leve pessimismo',c:'neg'};
+  else             F[3]={s:0,l:'Sentimento misto',c:'neu'};
+
+  const bp=S.bidPct;
+  if(bp==null)      F[4]={s:0,l:'Order book —',c:'neu'};
+  else if(bp>=65)   F[4]={s:0.5,l:'Bids dominam '+bp.toFixed(0)+'%',c:'pos'};
+  else if(bp>=55)   F[4]={s:0.25,l:'Compras leves '+bp.toFixed(0)+'%',c:'pos'};
+  else if(bp<=35)   F[4]={s:-0.5,l:'Asks dominam '+(100-bp).toFixed(0)+'%',c:'neg'};
+  else if(bp<=45)   F[4]={s:-0.25,l:'Vendas leves '+(100-bp).toFixed(0)+'%',c:'neg'};
+  else              F[4]={s:0,l:'Book equilibrado',c:'neu'};
+
+  const total=Object.values(F).reduce((a,f)=>a+f.s,0);
+  const norm=Math.max(-1,Math.min(1,total/2.0));
+  const conf=Math.min(Math.round(Math.abs(norm)*100),99);
+  const dir=norm>0.08?'LONG':norm<-0.08?'SHORT':'NEUTRO';
+  S.bias={dir,conf,F,norm};
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// RENDER FUNCTIONS
+// ═══════════════════════════════════════════════════════════════════════
+function renderPrices(){
+  const brl=S.usdBrl||1;
+  const isBrl=S.currency==='BRL';
+
+  // Atualiza título da aba do navegador com preço em tempo real
+  if(isBrl&&S.btcBrl!=null){
+    const chgStr=S.btcBrlChg!=null?(S.btcBrlChg>=0?'▲':' ▼')+Math.abs(S.btcBrlChg).toFixed(2)+'%':'';
+    document.title='R$'+Math.round(S.btcBrl).toLocaleString('pt-BR')+(chgStr?' '+chgStr:'')+' · BTC';
+  } else if(!isBrl&&S.btcPrice!=null){
+    const chgStr=S.btcChg!=null?(S.btcChg>=0?'▲':'▼')+Math.abs(S.btcChg).toFixed(2)+'%':'';
+    document.title='$'+Math.round(S.btcPrice).toLocaleString('pt-BR')+(chgStr?' '+chgStr:'')+' · BTC';
+  }
+
+  if(isBrl){
+    // ── MODO BRL/BTC: par nativo BTCBRL da Binance ──
+    g('lblPricePair').textContent='BRL / BTC — Mercado Spot Binance';
+    const px=S.btcBrl;
+    // Preço principal em BRL (sem / ₿)
+    g('priceMain').textContent=px!=null?fmtBrl(px,2):'aguardando...';
+    // Linha secundária: valor em USD (preço BTCUSDT)
+    g('priceBrl').textContent=S.btcPrice!=null?fmtUsd(S.btcPrice,2)+' USD':'—';
+    // Badge 24h do par BTCBRL
+    if(S.btcBrlChg!=null){
+      const cb=g('chgBadge');
+      cb.textContent=fmtPct(S.btcBrlChg,2);
+      cb.className='badge '+(S.btcBrlChg>0?'up':S.btcBrlChg<0?'dn':'nt');
+      g('chgLbl').textContent=(S.btcBrlChg>=0?'▲':'▼')+' 24h BRL';
+    }
+    // Min/Max/Vol do par BTCBRL
+    g('high24').textContent=S.btcBrlHigh!=null?fmtBrl(S.btcBrlHigh,0):'—';
+    g('low24').textContent=S.btcBrlLow!=null?fmtBrl(S.btcBrlLow,0):'—';
+    g('vol24').textContent=S.btcBrlVol!=null?fmtBigBrl(S.btcBrlVol):'—';
+    // Bloco Mercado — mesmo conteúdo do modo USDT (valores em BRL)
+    g('btcSide').textContent=px!=null?fmtBrl(px,0):'—';
+    g('btcBrlSide').textContent=S.btcPrice!=null?fmtUsd(S.btcPrice,2):'—';
+    g('ethPx').textContent=S.ethPrice!=null?fmtBrl(S.ethPrice*brl,0):'—';
+    g('lblMktBtcMain').textContent='BTC / BRL';
+    g('lblMktBtcAlt').textContent='BTC / USDT';
+  } else {
+    // ── MODO USDT: preço padrão em dólar ──
+    g('lblPricePair').textContent='Preço BTC / USDT';
+    if(S.btcPrice!=null){
+      g('priceMain').textContent=fmtUsd(S.btcPrice,2);
+      g('btcSide').textContent=fmtUsd(S.btcPrice,2);
+    }
+    g('priceBrl').textContent=S.btcPrice!=null?fmtBrl(S.btcPrice*brl)+' BRL':'— BRL';
+    g('btcBrlSide').textContent=S.btcBrl!=null?fmtBrl(S.btcBrl,0):'—';
+    if(S.btcChg!=null){
+      const cb=g('chgBadge');
+      cb.textContent=fmtPct(S.btcChg,2);
+      cb.className='badge '+(S.btcChg>0?'up':S.btcChg<0?'dn':'nt');
+      g('chgLbl').textContent=(S.btcChg>=0?'▲':'▼')+' 24h';
+    }
+    g('high24').textContent=fmtUsd(S.btcHigh,2);
+    g('low24').textContent=fmtUsd(S.btcLow,2);
+    g('vol24').textContent=fmtBig(S.btcVol);
+    g('ethPx').textContent=fmtUsd(S.ethPrice,2);
+    g('lblMktBtcMain').textContent='BTC / USDT';
+    g('lblMktBtcAlt').textContent='BTC / BRL';
+  }
+
+  const ec=g('ethChg');
+  ec.textContent=fmtPct(S.ethChg,2)+' 24h';
+  ec.style.color=(S.ethChg||0)>=0?'var(--gn)':'var(--rd)';
+  g('usdBrlEl').textContent=S.usdBrl?'R$\u00a0'+S.usdBrl.toFixed(4):'—';
+  if(S.btcPrice&&S.ethPrice){
+    const dom=Math.round(S.btcPrice/(S.btcPrice+S.ethPrice*14)*100);
+    g('domFill').style.width=dom+'%';
+    g('domPct').textContent='BTC ~'+dom+'%';
+  }
+  drawSparkline();
+  renderSimulator();
+}
+
+function renderFunding(){
+  const isBrl=S.currency==='BRL';
+  // Para converter OI (em BTC) → valor monetário, usa o preço do par ativo
+  const activePx=isBrl?(S.btcBrl||S.btcPrice*(S.usdBrl||1)||0):S.btcPrice||0;
+  if(S.fr!=null){
+    const fe=g('frBig');
+    fe.textContent=fmtPct(S.fr*100,4)+' / 8h';
+    fe.style.color=S.fr>0.00005?'var(--rd)':S.fr<-0.00005?'var(--gn)':'var(--yw)';
+    g('frSub').textContent=fmtPct(S.fr*3*365*100,1)+' anualizado';
+    const pct=50+Math.min(Math.max(S.fr/0.001*40,-47),47);
+    g('frFill').style.width=pct+'%';
+    g('frFill').style.background=S.fr>0?'var(--rd)':'var(--gn)';
+  }
+  // OI em moeda ativa
+  g('oiUsd').textContent=curBig(S.oiUsd);
+  const oc=g('oiChg');
+  if(S.oiChgVal!=null){oc.textContent=curBig(S.oiChgVal);oc.style.color=S.oiChgVal>=0?'var(--gn)':'var(--rd)'}
+  // Mark Price em moeda ativa
+  g('markPx').textContent=curP(S.markPx,2);
+  g('nextFund').textContent=S.nextFund?fmtTime(S.nextFund):'—';
+}
+
+function drawSparkline(){
+  const pts=S.spark;
+  if(pts.length<2)return;
+  const W=300,H=44,mn=Math.min(...pts),mx=Math.max(...pts),rng=mx-mn||1;
+  const coords=pts.map((v,i)=>{
+    const x=(i/(pts.length-1))*W;
+    const y=H-((v-mn)/rng)*(H-6)-3;
+    return x.toFixed(1)+','+y.toFixed(1);
+  });
+  const col=pts[pts.length-1]>=pts[0]?'#00e49f':'#ff4d6a';
+  g('spkLine').setAttribute('points',coords.join(' '));
+  g('spkLine').setAttribute('stroke',col);
+  g('spkFill').setAttribute('points',['0,'+H,...coords,W+','+H].join(' '));
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// TRADUÇÃO — Google Translate API gratuita (sem key)
+// ═══════════════════════════════════════════════════════════════════════
+let newsShowPt=false; // toggle: false=EN, true=PT
+
+async function translateNewsTitles(){
+  const list=NEWS_STATE.all;
+  for(let i=0;i<list.length;i++){
+    const n=list[i];
+    if(n.titlePt) continue;
+    try{
+      const q=encodeURIComponent(n.title);
+      const r=await fetch(
+        `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=pt&dt=t&q=${q}`,
+        {signal:AbortSignal.timeout(5000)}
+      );
+      if(!r.ok) continue;
+      const d=await r.json();
+      const translated=(d[0]||[]).map(seg=>(seg[0]||'')).join('').trim();
+      if(translated){
+        list[i].titlePt=translated;
+        // Também propaga para S.news
+        const sn=S.news.find(x=>x.title===n.title);
+        if(sn) sn.titlePt=translated;
+        if(newsShowPt) renderNews();
+      }
+    }catch(e){ /* ignora */ }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// RENDER NEWS — com link, tradução e badge de sentimento em PT
+// ═══════════════════════════════════════════════════════════════════════
+const sentimentPt={bullish:'alta',bearish:'baixa',neutral:'neutro'};
+
+function renderNews(){
+  const c=g('nl');
+  const list=NEWS_STATE.all.length>0?NEWS_STATE.all:S.news||[];
+  if(!list||!list.length){
+    c.innerHTML='<div class="nl-msg">Aguardando notícias...</div>';
+    return;
+  }
+
+  const allTranslated=list.every(n=>n.titlePt);
+  const btnLabel=newsShowPt?'🌐 Ver em inglês':'🇧🇷 Traduzir para português';
+  const btnStyle=newsShowPt
+    ?'background:var(--acd);border-color:var(--ac);color:var(--ac)'
+    :'background:none;border-color:var(--bd);color:var(--mt)';
+
+  const header=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:4px">
+    <span style="font-size:10px;color:var(--mt)">${list.length} artigo${list.length!==1?'s':''} acumulados</span>
+    <button onclick="toggleNewsLang()" style="font-family:var(--mo);font-size:10px;padding:4px 10px;border-radius:3px;border:1px solid;cursor:pointer;letter-spacing:.06em;transition:all .15s;${btnStyle}">
+      ${btnLabel}${!allTranslated&&!newsShowPt?' <span style="opacity:.5;font-size:9px">(carregando...)</span>':''}
+    </button>
+  </div>`;
+
+  const items=list.map((n,i)=>{
+    const title=(newsShowPt&&n.titlePt)?n.titlePt:n.title||'—';
+    const sentLabel=sentimentPt[n.sentiment||'neutral']||'neutro';
+    const safeTitle=title.replace(/"/g,'&quot;');
+    const hasUrl=n.url&&n.url.startsWith('http');
+    const mins=n.ts?minsAgo(n.ts):(n.minutesAgo||0);
+    const minsStr=mins<60?mins+'min':mins<1440?(mins/60).toFixed(0)+'h':(mins/1440).toFixed(0)+'d';
+    const isNew=n.isNew&&mins<10;
+
+    return `<div class="ni" style="animation-delay:${Math.min(i,.3)}s;cursor:${hasUrl?'pointer':'default'}"
+      ${hasUrl?`onclick="window.open('${n.url.replace(/'/g,"\\'")}','_blank','noopener')"`:''}>
+      <div class="nt2" style="min-width:34px;position:relative">
+        ${minsStr}
+        ${isNew?'<span style="position:absolute;top:-4px;right:-2px;background:var(--gn);color:#000;font-size:8px;font-weight:700;padding:1px 3px;border-radius:2px;letter-spacing:.04em">NEW</span>':''}
+      </div>
+      <div class="nb">
+        <div class="ntit" title="${safeTitle}" style="white-space:normal;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
+          ${title}${hasUrl?'<span style="color:var(--mt);font-size:10px;margin-left:5px;opacity:.6">↗</span>':''}
+        </div>
+        <div class="nmeta" style="margin-top:4px">
+          <span class="nsrc">${n.source||''}</span>
+          <span class="sent ${n.sentiment||'neutral'}">${sentLabel}</span>
+          ${n.summary&&!newsShowPt?`<span style="font-size:10px;color:var(--mt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px">${n.summary}</span>`:''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  c.innerHTML=header+items;
+}
+
+function toggleNewsLang(){
+  newsShowPt=!newsShowPt;
+  renderNews();
+  // Se ainda não traduziu, dispara tradução agora
+  if(newsShowPt&&S.news.some(n=>!n.titlePt)){
+    translateNewsTitles();
+  }
+}
+
+function renderBias(){
+  const b=S.bias;if(!b)return;
+  const bd=g('bdir');
+  bd.textContent=b.dir;bd.className='bdir '+b.dir.toLowerCase();
+  g('bsub').textContent={LONG:'Mercado favorece alta',SHORT:'Mercado favorece baixa',NEUTRO:'Sem viés claro'}[b.dir];
+  const rc=b.dir==='LONG'?'var(--gn)':b.dir==='SHORT'?'var(--rd)':'var(--yw)';
+  g('rfg').style.strokeDashoffset=263.9-(b.conf/100)*263.9;
+  g('rfg').style.stroke=rc;
+  g('rpct').textContent=b.conf+'%';g('rpct').style.color=rc;
+  [0,1,2,3,4].forEach(i=>{
+    const f=b.F[i];if(!f)return;
+    const lel=g('f'+i),bel=g('b'+i);
+    lel.textContent=f.l;lel.className='fv '+f.c;
+    bel.style.width=(Math.abs(f.s)*100)+'%';
+    bel.style.background=f.c==='pos'?'var(--gn)':f.c==='neg'?'var(--rd)':'var(--yw)';
+  });
+}
+
+function updateTicker(){
+  const isBrl=S.currency==='BRL';
+  const brl=S.usdBrl||1;
+  const px=isBrl?S.btcBrl:S.btcPrice;
+  const chg=isBrl?(S.btcBrlChg??S.btcChg):S.btcChg;
+  const q1k=S.btcBrl&&S.btcBrl>0?1000/S.btcBrl:null;
+  const items=[
+    px?`<span class="tp"><strong>${isBrl?'BTC/BRL':'BTC/USDT'}</strong> ${isBrl?fmtBrl(px,0):fmtUsd(px,2)} <span class="${(chg||0)>=0?'up':'dn'}">${fmtPct(chg,2)}</span></span>`:'',
+    isBrl&&q1k
+      ?`<span class="tp"><strong>R$1k→BTC</strong> ${fmtBtcQty(q1k)}</span>`
+      :(S.btcBrl?`<span class="tp"><strong>BTC/BRL</strong> ${fmtBrl(S.btcBrl,0)}</span>`:''),
+    S.ethPrice?`<span class="tp"><strong>ETH/${isBrl?'BRL':'USDT'}</strong> ${isBrl?fmtBrl(S.ethPrice*brl,0):fmtUsd(S.ethPrice,2)} <span class="${(S.ethChg||0)>=0?'up':'dn'}">${fmtPct(S.ethChg,2)}</span></span>`:'',
+    S.fr!=null?`<span class="tp"><strong>FR BTC</strong> ${fmtPct(S.fr*100,4)}/8h</span>`:'',
+    S.ethFr!=null?`<span class="tp"><strong>FR ETH</strong> ${fmtPct(S.ethFr*100,4)}/8h</span>`:'',
+    S.oiUsd!=null?`<span class="tp"><strong>OI BTC</strong> ${curBig(S.oiUsd)}</span>`:'',
+    S.markPx?`<span class="tp"><strong>MARK</strong> ${curP(S.markPx,2)}</span>`:'',
+    S.usdBrl?`<span class="tp"><strong>USD/BRL</strong> R$\u00a0${S.usdBrl.toFixed(4)}</span>`:'',
+    S.bidPct!=null?`<span class="tp"><strong>BIDS</strong> ${S.bidPct.toFixed(1)}% <span class="${S.bidPct>=50?'up':'dn'}">${S.bidPct>=50?'▲BUY':'▼SELL'}</span></span>`:'',
+    S.bias?`<span class="tp"><strong>VIÉS</strong> ${S.bias.dir} ${S.bias.conf}%</span>`:'',
+  ].filter(Boolean);
+  const d=[...items,...items].join('');
+  g('tki').innerHTML=d||'<span class="tp">Conectando...</span>';
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// OVERLAY TOGGLES
+// ═══════════════════════════════════════════════════════════════════════
+function toggleFib(){
+  S.showFib=!S.showFib;
+  const btn=g('btnFib');
+  if(S.showFib){btn.style.background='rgba(255,216,77,0.15)';btn.style.borderColor='var(--yw)';btn.style.color='var(--yw)';}
+  else{btn.style.background='';btn.style.borderColor='';btn.style.color='';}
+  if(S.chartData.length)drawChart();
+}
+function toggleLogReg(){
+  S.showLogReg=!S.showLogReg;
+  const btn=g('btnLogReg');
+  if(S.showLogReg){btn.style.background='var(--acd)';btn.style.borderColor='var(--ac)';btn.style.color='var(--ac)';}
+  else{btn.style.background='';btn.style.borderColor='';btn.style.color='';}
+  if(S.chartData.length)drawChart();
+}
+function toggleBoll(){
+  S.showBoll=!S.showBoll;
+  const btn=g('btnBoll');
+  if(S.showBoll){btn.style.background='rgba(180,100,255,0.15)';btn.style.borderColor='rgba(180,100,255,0.8)';btn.style.color='rgba(180,100,255,1)';}
+  else{btn.style.background='';btn.style.borderColor='';btn.style.color='';}
+  if(S.chartData.length)drawChart();
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// MEAN REVERSION INDEX (MRI)
+// Plots RSI-14, Z-Score(60), Distance-to-MA200(%) normalised to 0-100
+// ═══════════════════════════════════════════════════════════════════════
+function drawMRI(){
+  const canvas=g('mriCanvas');
+  const wrap=g('mriWrap');
+  const overlay=g('mriOverlay');
+  const data=S.chartData;
+
+  if(!data||data.length<30){
+    overlay.textContent='Dados insuficientes para o MRI (mín. 30 candles)';
+    overlay.classList.remove('hidden');
+    return;
+  }
+  overlay.classList.add('hidden');
+
+  const W=Math.max(wrap.clientWidth,300);
+  const H=260;
+  const DPR=devicePixelRatio||1;
+  canvas.width=W*DPR; canvas.height=H*DPR;
+  canvas.style.width=W+'px'; canvas.style.height=H+'px';
+  const ctx=canvas.getContext('2d');
+  ctx.scale(DPR,DPR);
+
+  const closes=data.map(d=>d.c);
+  const n=closes.length;
+  const PAD={top:14,right:50,bottom:28,left:44};
+  const cW=W-PAD.left-PAD.right;
+  const cH=H-PAD.top-PAD.bottom;
+
+  // ── RSI-14 (0-100) ──────────────────────────────────────────────────
+  function computeRSI(src,p){
+    const out=new Array(src.length).fill(null);
+    if(src.length<=p)return out;
+    let gains=0,losses=0;
+    for(let i=1;i<=p;i++){const d=src[i]-src[i-1];d>=0?gains+=d:losses-=d;}
+    let ag=gains/p,al=losses/p;
+    out[p]=al===0?100:100-100/(1+ag/al);
+    for(let i=p+1;i<src.length;i++){
+      const d=src[i]-src[i-1];
+      ag=(ag*(p-1)+(d>0?d:0))/p;
+      al=(al*(p-1)+(d<0?-d:0))/p;
+      out[i]=al===0?100:100-100/(1+ag/al);
+    }
+    return out;
+  }
+  const rsiArr=computeRSI(closes,14);
+
+  // ── Z-Score(60): (price - mean60) / std60, normalised to 0-100 ─────
+  function computeZScore(src,p){
+    const out=new Array(src.length).fill(null);
+    for(let i=p-1;i<src.length;i++){
+      const win=src.slice(i-p+1,i+1);
+      const mu=win.reduce((a,b)=>a+b,0)/p;
+      const std=Math.sqrt(win.reduce((s,v)=>s+(v-mu)**2,0)/p)||1;
+      // z in range roughly -3..+3 → normalise to 0..100 clamped
+      const z=(src[i]-mu)/std;
+      out[i]=Math.max(0,Math.min(100,50+z*16.67));
+    }
+    return out;
+  }
+  const zArr=computeZScore(closes,60);
+
+  // ── Distance from MA200, normalised 0-100 ───────────────────────────
+  // dist% in range -50%..+50% → 0..100
+  function computeDistMA(src,p){
+    const out=new Array(src.length).fill(null);
+    for(let i=p-1;i<src.length;i++){
+      const ma=src.slice(i-p+1,i+1).reduce((a,b)=>a+b,0)/p;
+      const pct=(src[i]/ma-1)*100; // % above/below MA
+      out[i]=Math.max(0,Math.min(100,50+pct*2)); // ±25% → 0..100
+    }
+    return out;
+  }
+  const distArr=computeDistMA(closes,200);
+
+  // ── MRI composite = weighted average of the three ───────────────────
+  const mriArr=closes.map((_,i)=>{
+    const r=rsiArr[i],z=zArr[i],d=distArr[i];
+    const valid=[r,z,d].filter(v=>v!=null);
+    if(valid.length===0)return null;
+    if(valid.length===1)return valid[0];
+    if(valid.length===2)return(valid[0]+valid[1])/2;
+    return r*0.4+z*0.35+d*0.25;
+  });
+
+  const xScale=i=>PAD.left+(n>1?i/(n-1):0)*cW;
+  const yScale=v=>PAD.top+cH-((v/100)*cH);
+
+  ctx.clearRect(0,0,W,H);
+
+  // ── Background zones ─────────────────────────────────────────────────
+  // Overbought zone (>70): red tint
+  ctx.fillStyle='rgba(255,77,106,0.06)';
+  ctx.fillRect(PAD.left,PAD.top,cW,cH*0.3);
+  // Oversold zone (<30): green tint
+  ctx.fillStyle='rgba(0,228,159,0.06)';
+  ctx.fillRect(PAD.left,PAD.top+cH*0.7,cW,cH*0.3);
+  // Neutral band (40-60): very faint
+  ctx.fillStyle='rgba(255,255,255,0.015)';
+  ctx.fillRect(PAD.left,PAD.top+cH*0.4,cW,cH*0.2);
+
+  // ── Grid lines ──────────────────────────────────────────────────────
+  ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=1;ctx.setLineDash([]);
+  [0,30,50,70,100].forEach(v=>{
+    const y=yScale(v);
+    ctx.beginPath();ctx.moveTo(PAD.left,y);ctx.lineTo(W-PAD.right,y);ctx.stroke();
+    ctx.fillStyle=v===70?'rgba(255,77,106,0.6)':v===30?'rgba(0,228,159,0.6)':'#4e5a66';
+    ctx.font='9px "DM Mono",monospace';ctx.textAlign='left';
+    ctx.fillText(v,W-PAD.right+4,y+3);
+  });
+
+  // ── Reference lines ─────────────────────────────────────────────────
+  ctx.setLineDash([4,5]);ctx.lineWidth=1;
+  // Overbought at 70
+  ctx.strokeStyle='rgba(255,77,106,0.4)';
+  ctx.beginPath();ctx.moveTo(PAD.left,yScale(70));ctx.lineTo(W-PAD.right,yScale(70));ctx.stroke();
+  // Oversold at 30
+  ctx.strokeStyle='rgba(0,228,159,0.4)';
+  ctx.beginPath();ctx.moveTo(PAD.left,yScale(30));ctx.lineTo(W-PAD.right,yScale(30));ctx.stroke();
+  // Mid at 50
+  ctx.strokeStyle='rgba(255,255,255,0.08)';
+  ctx.beginPath();ctx.moveTo(PAD.left,yScale(50));ctx.lineTo(W-PAD.right,yScale(50));ctx.stroke();
+  ctx.setLineDash([]);
+
+  // ── Draw RSI ────────────────────────────────────────────────────────
+  ctx.beginPath();ctx.strokeStyle='rgba(74,158,255,0.75)';ctx.lineWidth=1.2;
+  let started=false;
+  rsiArr.forEach((v,i)=>{
+    if(v==null)return;
+    const x=xScale(i),y=yScale(v);
+    if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+
+  // ── Draw Z-Score ────────────────────────────────────────────────────
+  ctx.beginPath();ctx.strokeStyle='rgba(180,142,255,0.65)';ctx.lineWidth=1.2;
+  started=false;
+  zArr.forEach((v,i)=>{
+    if(v==null)return;
+    const x=xScale(i),y=yScale(v);
+    if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+
+  // ── Draw Dist MA200 ─────────────────────────────────────────────────
+  if(distArr.some(v=>v!=null)){
+    ctx.beginPath();ctx.strokeStyle='rgba(247,147,26,0.55)';ctx.lineWidth=1;
+    ctx.setLineDash([3,3]);
+    started=false;
+    distArr.forEach((v,i)=>{
+      if(v==null)return;
+      const x=xScale(i),y=yScale(v);
+      if(!started){ctx.moveTo(x,y);started=true}else ctx.lineTo(x,y);
+    });
+    ctx.stroke();ctx.setLineDash([]);
+  }
+
+  // ── Draw MRI composite (bold) ────────────────────────────────────────
+  // Gradient stroke based on value
+  ctx.beginPath();ctx.lineWidth=2.2;ctx.setLineDash([]);
+  started=false;
+  mriArr.forEach((v,i)=>{
+    if(v==null)return;
+    const x=xScale(i),y=yScale(v);
+    if(!started){ctx.moveTo(x,y);started=true;return}
+    // Change colour per segment
+    ctx.strokeStyle=v>70?'rgba(255,77,106,0.95)':v<30?'rgba(0,228,159,0.95)':'rgba(255,216,77,0.85)';
+    ctx.beginPath();
+    const px=xScale(i-1),py=yScale(mriArr[i-1]||v);
+    ctx.moveTo(px,py);ctx.lineTo(x,y);ctx.stroke();
+  });
+
+  // ── X labels ────────────────────────────────────────────────────────
+  ctx.fillStyle='#4e5a66';ctx.font='9px "DM Mono",monospace';ctx.textAlign='center';
+  const step=Math.max(1,Math.floor(n/6));
+  for(let i=0;i<n;i+=step){
+    ctx.fillText(fmtXLabel(data[i].t,S.chartInterval),xScale(i),H-PAD.bottom+13);
+  }
+
+  // ── Y axis label ────────────────────────────────────────────────────
+  ctx.save();ctx.translate(10,H/2);ctx.rotate(-Math.PI/2);
+  ctx.fillStyle='#4e5a66';ctx.font='9px "DM Mono",monospace';ctx.textAlign='center';
+  ctx.fillText('MRI 0-100',0,0);ctx.restore();
+
+  // ── Current MRI value display ────────────────────────────────────────
+  const lastMri=mriArr[n-1];
+  const lastRsi=rsiArr[n-1];
+  if(lastMri!=null){
+    const sigEl=g('mriSignal');
+    const subEl=g('mriSub');
+    if(lastMri>75){
+      sigEl.textContent='SOBRECOMPRADO '+lastMri.toFixed(0);
+      sigEl.style.color='var(--rd)';
+      subEl.textContent='Histórico sugere reversão ou consolidação';
+    } else if(lastMri>60){
+      sigEl.textContent='AQUECIDO '+lastMri.toFixed(0);
+      sigEl.style.color='#ffb347';
+      subEl.textContent='Momentum positivo mas próximo de extremo';
+    } else if(lastMri<25){
+      sigEl.textContent='SOBREVENDIDO '+lastMri.toFixed(0);
+      sigEl.style.color='var(--gn)';
+      subEl.textContent='Potencial oportunidade de compra histórica';
+    } else if(lastMri<40){
+      sigEl.textContent='ZONA DE COMPRA '+lastMri.toFixed(0);
+      sigEl.style.color='rgba(0,228,159,0.8)';
+      subEl.textContent='Abaixo da média — historicamente favorável';
+    } else {
+      sigEl.textContent='NEUTRO '+lastMri.toFixed(0);
+      sigEl.style.color='var(--yw)';
+      subEl.textContent='Sem sinal claro de reversão';
+    }
+  }
+
+  // ── Tooltip ─────────────────────────────────────────────────────────
+  const tip=g('mriTip');
+  canvas.onmousemove=ev=>{
+    const rect=canvas.getBoundingClientRect();
+    const mouseX=ev.clientX-rect.left;
+    const idx=Math.round((mouseX-PAD.left)/cW*(n-1));
+    if(idx<0||idx>=n){tip.style.display='none';return;}
+    const tipW=180;
+    const tipLeft=mouseX+14+tipW>W?mouseX-tipW-6:mouseX+14;
+    tip.style.left=tipLeft+'px';tip.style.top='8px';tip.style.display='block';
+    const r=rsiArr[idx],z=zArr[idx],di=distArr[idx],m=mriArr[idx];
+    tip.innerHTML=`
+      <div style="color:var(--mt);margin-bottom:3px;font-size:10px">${fmtDate(data[idx].t)}</div>
+      <div>MRI: <span style="color:${m>70?'var(--rd)':m<30?'var(--gn)':'var(--yw)'};font-weight:600">${m!=null?m.toFixed(1):'—'}</span></div>
+      <div>RSI-14: <span style="color:rgba(74,158,255,0.9)">${r!=null?r.toFixed(1):'—'}</span></div>
+      <div>Z-Score: <span style="color:rgba(180,142,255,0.9)">${z!=null?((z-50)/16.67).toFixed(2)+'σ':'—'}</span></div>
+      <div>DistMA200: <span style="color:rgba(247,147,26,0.8)">${di!=null?((di-50)/2).toFixed(1)+'%':'—'}</span></div>`;
+  };
+  canvas.onmouseleave=()=>{tip.style.display='none'};
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// ANÁLISE TÉCNICA COMPLETA
+// Lê todos os dados do estado S, calcula score composto e gera texto
+// ═══════════════════════════════════════════════════════════════════════
+function computeAnalysis(){
+  const data=S.chartData;
+  if(!data||data.length<30)return null;
+
+  const closes=data.map(d=>d.c);
+  const highs=data.map(d=>d.h);
+  const lows=data.map(d=>d.l);
+  const n=closes.length;
+  const P=closes[n-1];
+  const isBrl=S.currency==='BRL';
+  const brl=S.usdBrl||1;
+  const fmtP=v=>isBrl?fmtBrl(v,0):fmtUsd(v,2);
+
+  // ── 1. POSIÇÃO HISTÓRICA (Log Reg + Fibonacci + 52w) ─────────────────
+  // Log regression value at current candle
+  const lrXs=closes.map((_,i)=>Math.log(i+1));
+  const lrXm=lrXs.reduce((a,b)=>a+b,0)/n;
+  const lrYm=closes.reduce((a,b)=>a+b,0)/n;
+  const lrB=lrXs.reduce((s,x,i)=>s+(x-lrXm)*(closes[i]-lrYm),0)/lrXs.reduce((s,x)=>s+(x-lrXm)**2,0);
+  const lrA=lrYm-lrB*lrXm;
+  const lrVal=lrA+lrB*Math.log(n); // log-reg value at last candle
+  const lrRatio=P/lrVal; // >1 = above regression, <1 = below
+
+  // Fibonacci position (5-year range from chartData)
+  const fibHi=Math.max(...highs);
+  const fibLo=Math.min(...lows);
+  const fibPos=(P-fibLo)/(fibHi-fibLo); // 0=at low, 1=at high
+  // Find closest fib level
+  const fibRatios=[0,0.236,0.382,0.5,0.618,0.786,1];
+  const closestFibR=fibRatios.reduce((b,r)=>Math.abs(fibPos-r)<Math.abs(fibPos-b)?r:b,0.5);
+  const fibPriceDist=Math.abs(fibPos-closestFibR)*100; // how many % away from nearest level
+
+  // 52w high/low
+  const w=Math.min(n,52); // 52 candles for weekly, or all for daily
+  const hi52=Math.max(...highs.slice(-w));
+  const lo52=Math.min(...lows.slice(-w));
+  const pctFromLo=(P/lo52-1)*100;
+  const pctFromHi=(P/hi52-1)*100;
+
+  // MA200
+  const ma200val=n>=200?closes.slice(-200).reduce((a,b)=>a+b,0)/200:null;
+  const ma200dist=ma200val?(P/ma200val-1)*100:null;
+
+  // Score histórico: 0=top of range/overextended, 100=bottom/undervalued
+  let histScore=50;
+  // Log reg: <0.85 = deeply below = 90+, 0.85-0.95=70, 0.95-1.05=50, 1.05-1.2=35, >1.2=15
+  if(lrRatio<0.85)histScore+=40;
+  else if(lrRatio<0.95)histScore+=20;
+  else if(lrRatio<1.05)histScore+=0;
+  else if(lrRatio<1.2)histScore-=15;
+  else histScore-=30;
+  // Fibonacci: near 0.382 or 0.618 = better entry; near 1.0 = at top
+  if(fibPos<0.25)histScore+=15;
+  else if(fibPos<0.45)histScore+=8;
+  else if(fibPos>0.85)histScore-=15;
+  else if(fibPos>0.7)histScore-=8;
+  // MA200 distance
+  if(ma200dist!=null){
+    if(ma200dist<-20)histScore+=15;
+    else if(ma200dist<-5)histScore+=8;
+    else if(ma200dist>50)histScore-=15;
+    else if(ma200dist>25)histScore-=8;
+  }
+  histScore=Math.max(0,Math.min(100,histScore));
+
+  // ── 2. MOMENTUM / TENDÊNCIA (forecast + trend) ────────────────────────
+  const fc=S.forecast;
+  let momScore=50;
+  if(fc){
+    // Price trend (slope)
+    if(fc.slopePctDay>0.3)momScore+=20;
+    else if(fc.slopePctDay>0.05)momScore+=10;
+    else if(fc.slopePctDay<-0.3)momScore-=20;
+    else if(fc.slopePctDay<-0.05)momScore-=10;
+    // 24h change
+    const chg=S.btcChg||0;
+    if(chg>3)momScore+=10; else if(chg>1)momScore+=5;
+    else if(chg<-4)momScore-=10; else if(chg<-1)momScore-=5;
+    // BB z-score: negative = below BB mean = good for mean-reversion buyers
+    if(fc.bbZ<-1.5)momScore+=15;
+    else if(fc.bbZ<-0.5)momScore+=7;
+    else if(fc.bbZ>1.5)momScore-=15;
+    else if(fc.bbZ>0.5)momScore-=7;
+    // Weekly probability
+    if(fc.week.probUp>0.65)momScore+=10;
+    else if(fc.week.probUp>0.55)momScore+=5;
+    else if(fc.week.probUp<0.4)momScore-=10;
+    else if(fc.week.probUp<0.5)momScore-=5;
+  }
+  momScore=Math.max(0,Math.min(100,momScore));
+
+  // ── 3. DERIVATIVOS (funding + OI + mark) ─────────────────────────────
+  let derivScore=50;
+  const fr=S.fr||0;
+  // Funding: negative = bearish dominance = contrarian bullish
+  if(fr<-0.0001)derivScore+=25;
+  else if(fr<0)derivScore+=12;
+  else if(fr<0.00005)derivScore+=5;
+  else if(fr<0.0001)derivScore-=5;
+  else if(fr<0.0003)derivScore-=15;
+  else derivScore-=30;
+  // OI change vs price
+  const oiChgV=S.oiChgVal||0;
+  const prDown=(S.btcChg||0)<0;
+  if(oiChgV>0&&!prDown)derivScore+=15;
+  else if(oiChgV<0&&prDown)derivScore-=15;
+  else if(oiChgV>0&&prDown)derivScore-=10; // longs against trend
+  // Order book
+  const bp=S.bidPct;
+  if(bp!=null){
+    if(bp>=65)derivScore+=15;
+    else if(bp>=55)derivScore+=7;
+    else if(bp<=35)derivScore-=15;
+    else if(bp<=45)derivScore-=7;
+  }
+  derivScore=Math.max(0,Math.min(100,derivScore));
+
+  // ── 4. SENTIMENTO (news + bias) ────────────────────────────────────────
+  let sentScore=50;
+  const ns=S.newsSentiment;
+  if(ns>0.5)sentScore+=20; else if(ns>0.2)sentScore+=10;
+  else if(ns<-0.5)sentScore-=20; else if(ns<-0.2)sentScore-=10;
+  // Bias norm
+  if(S.bias){
+    sentScore+=S.bias.norm*15;
+  }
+  sentScore=Math.max(0,Math.min(100,sentScore));
+
+  // ── 5. REVERSÃO À MÉDIA — MRI ────────────────────────────────────────
+  // Recalculate MRI last value inline
+  function rsiLast(src,p){
+    if(src.length<=p)return null;
+    let g2=0,l2=0;
+    for(let i=src.length-p;i<src.length;i++){const d=src[i]-src[i-1];d>=0?g2+=d:l2-=d}
+    const ag=g2/p,al=l2/p;return al===0?100:100-100/(1+ag/al);
+  }
+  const rsiVal=rsiLast(closes,14);
+  const bb60=closes.slice(-60);
+  const bb60m=bb60.reduce((a,b)=>a+b,0)/60;
+  const bb60s=Math.sqrt(bb60.reduce((s,v)=>s+(v-bb60m)**2,0)/60)||1;
+  const zScore=(P-bb60m)/bb60s;
+  const zNorm=Math.max(0,Math.min(100,50+zScore*16.67));
+  const mriVal=rsiVal!=null?(rsiVal*0.4+zNorm*0.35+(ma200dist!=null?Math.max(0,Math.min(100,50+ma200dist*2)):50)*0.25):zNorm;
+
+  // MRI score: low MRI = bullish for mean reversion
+  let mriScore=100-mriVal; // invert: low MRI = good entry
+  mriScore=Math.max(0,Math.min(100,mriScore));
+
+  // ── COMPOSITE SCORE ───────────────────────────────────────────────────
+  const W={hist:0.25,mom:0.20,deriv:0.25,sent:0.15,mri:0.15};
+  const composite=Math.round(
+    histScore*W.hist+momScore*W.mom+derivScore*W.deriv+sentScore*W.sent+mriScore*W.mri
+  );
+
+  // ── VEREDICTO ─────────────────────────────────────────────────────────
+  let action,actionCls,headline,sub;
+  if(composite>=72){
+    action='COMPRAR';actionCls='comprar';
+    headline='Confluência forte de sinais de compra';
+    sub='Múltiplos indicadores técnicos, histórico e derivativos apontam oportunidade acima da média. Risco/retorno favorável.';
+  }else if(composite>=60){
+    action='ACUMULAR';actionCls='acumular';
+    headline='Condições favoráveis para acumulação gradual';
+    sub='Sinais positivos predominam mas sem confluência total. Estratégia de DCA (aportes parcelados) é indicada.';
+  }else if(composite>=45){
+    action='NEUTRO';actionCls='neutro';
+    headline='Sem sinal técnico claro — aguardar definição';
+    sub='Indicadores divididos. Mercado em zona de indefinição. Aguardar rompimento de suporte ou resistência antes de agir.';
+  }else if(composite>=32){
+    action='AGUARDAR';actionCls='aguardar';
+    headline='Condições desfavoráveis — cautela indicada';
+    sub='Sinais negativos predominam. Manter posição existente se tiver, mas evitar novos aportes neste momento.';
+  }else{
+    action='EVITAR';actionCls='evitar';
+    headline='Indicadores majoritariamente bearish';
+    sub='Múltiplos sinais de sobrecompra ou deterioração. Histórico sugere período de maior risco para entradas novas.';
+  }
+
+  // ── ZONAS DE ENTRADA ─────────────────────────────────────────────────
+  const ma20v=closes.slice(-20).reduce((a,b)=>a+b,0)/20;
+  const bb20v=ma20v;
+  const bb20s=Math.sqrt(closes.slice(-20).reduce((s,v)=>s+(v-bb20v)**2,0)/20)||1;
+  const bbLow=bb20v-2*bb20s;
+  const recentLo=Math.min(...lows.slice(-14));
+  const fibLv382=fibHi-0.382*(fibHi-fibLo);
+  const fibLv618=fibHi-0.618*(fibHi-fibLo);
+  const stopRef=recentLo*0.97;
+  const targetRR2=P+(P-stopRef)*2;
+
+  // ── TEXTO COL 1: HISTÓRICO ────────────────────────────────────────────
+  const lrPct=((lrRatio-1)*100).toFixed(1);
+  const lrDir=lrRatio>1?'acima':'abaixo';
+  const fibLvlName=closestFibR===0?'0% (topo)':closestFibR===1?'100% (fundo)':closestFibR*100+'%';
+  const textHistorico=`
+    <strong>Regressão Logarítmica:</strong> O preço está <span class="${lrRatio>1.1?'neg':lrRatio<0.9?'pos':'neu'}">${Math.abs(lrPct)}% ${lrDir}</span> da linha de valor histórico justo ${lrRatio>1.15?' — zona historicamente associada a topos de ciclo':lrRatio<0.85?' — zona historicamente associada a fundos de ciclo':' — dentro da banda de valor razoável'}.
+    <br><br>
+    <strong>Fibonacci (5A):</strong> Preço em <span class="${fibPos>0.75?'neg':fibPos<0.35?'pos':'neu'}">${(fibPos*100).toFixed(0)}% do range</span>, próximo ao nível de <span class="neu">${fibLvlName}</span>. ${fibPos>0.75?'Região historicamente de resistência — cautela em novas entradas.':fibPos<0.35?'Região de suporte histórico. Retração saudável do ciclo.':'Zona intermediária, sem sinal extremo de Fibonacci.'}
+    <br><br>
+    <strong>Range 52 semanas:</strong> <span class="${pctFromLo>150?'neg':pctFromLo<50?'pos':'neu'}">${pctFromLo.toFixed(0)}% acima do mínimo</span> e <span class="${Math.abs(pctFromHi)<10?'neg':Math.abs(pctFromHi)>40?'pos':'neu'}">${Math.abs(pctFromHi).toFixed(0)}% abaixo do topo</span> do período.
+    ${ma200dist!=null?`<br><br><strong>MA200:</strong> <span class="${ma200dist>30?'neg':ma200dist<-10?'pos':'neu'}">${ma200dist>0?'+':''}${ma200dist.toFixed(1)}% em relação à média de 200 períodos.</span> ${ma200dist>30?'Muito esticado acima — risco de correção à média.':ma200dist<-10?'Abaixo da MA200 — zona historicamente rara e favorável a entradas de longo prazo.':'Próximo da MA200 — região de equilíbrio.'}`:''}`
+    .trim();
+
+  // ── TEXTO COL 2: TÉCNICO + MRI ────────────────────────────────────────
+  const rsiStr=rsiVal!=null?rsiVal.toFixed(0):'—';
+  const zStr=zScore.toFixed(2);
+  const mriStr=mriVal.toFixed(0);
+  const bbZStr=fc?fc.bbZ.toFixed(2):'—';
+  const slopeStr=fc?(fc.slopePctDay>=0?'+':'')+fc.slopePctDay.toFixed(3)+'%/dia':'—';
+  const volAnnStr=fc?(fc.sigmaDay*Math.sqrt(365)*100).toFixed(1)+'%':'—';
+  const textTecnico=`
+    <strong>RSI-14:</strong> <span class="${rsiVal>70?'neg':rsiVal<30?'pos':'neu'}">${rsiStr}</span> — ${rsiVal>70?'sobrecomprado. Momentum excessivo, historicamente precede correções.':rsiVal<30?'sobrevendido. Pânico excessivo, historicamente precede recuperações.':rsiVal<45?'em zona baixa — favorável a entradas.':'neutro.'}
+    <br><br>
+    <strong>Z-Score (60 per.):</strong> <span class="${zScore>2?'neg':zScore<-1?'pos':'neu'}">${zStr}σ</span> — ${zScore>2?'preço estatisticamente raro para cima (+2σ). Reversão provável.':zScore<-1?'preço abaixo da média estatística. Zona de mean reversion.':'dentro do intervalo normal de preços.'}
+    <br><br>
+    <strong>MRI Composto:</strong> <span class="${mriVal>70?'neg':mriVal<30?'pos':'neu'}">${mriStr}/100</span> — ${mriVal>75?'sobrecomprado em múltiplos indicadores. Alta probabilidade histórica de reversão ou consolidação.':mriVal>60?'aquecido. Momentum positivo mas próximo de zona de risco.':mriVal<25?'sobrevendido múltiplo. Historicamente as melhores janelas de compra de médio prazo.':mriVal<40?'zona de compra. Abaixo da média — historicamente favorável.':'neutro. Sem sinal extremo.'}
+    <br><br>
+    <strong>Bollinger Z-score:</strong> <span class="${bbZStr>1?'neg':bbZStr<-1?'pos':'neu'}">${bbZStr}σ</span>. Tendência (reg. linear 20p): <span class="${slopeStr.startsWith('+')?'pos':'neg'}">${slopeStr}</span>. Vol. anualizada: <span class="neu">${volAnnStr}</span>.
+    <br><br>
+    <strong>Projeção mensal (GBM):</strong> <span class="${fc&&fc.month.probUp>0.55?'pos':fc&&fc.month.probUp<0.45?'neg':'neu'}">${fc?(fc.month.probUp*100).toFixed(0)+'% probabilidade de alta':'aguardando dados'}</span>${fc?', mediana '+fmtP(fc.month.med):'.'}`
+    .trim();
+
+  // ── TEXTO COL 3: DERIVATIVOS + SENTIMENTO + ZONAS ────────────────────
+  const frPct=(fr*100).toFixed(4);
+  const frAnual=(fr*3*365*100).toFixed(1);
+  const oiBigStr=fmtBig(S.oiUsd);
+  const oiChgStr=S.oiChgVal!=null?fmtBig(S.oiChgVal):'—';
+  const bidStr=bp!=null?bp.toFixed(1)+'%':'—';
+  const textDerivSent=`
+    <strong>Funding Rate:</strong> <span class="${fr>0.0001?'neg':fr<-0.00005?'pos':'neu'}">${frPct}%/8h (${frAnual}% a.a.)</span> — ${fr>0.0002?'longs pagando muito. Risco de long squeeze se preço cair.':fr>0.00005?'leve pressão de longs — mercado levemente overextended.':fr<-0.0001?'funding negativo — shorts dominam. Sinal contrarian de compra.':fr<0?'leve viés de shorts. Neutro/levemente favorável.':'funding neutro. Sem pressão direcional.'}
+    <br><br>
+    <strong>Open Interest:</strong> ${oiBigStr} (Δ24h: <span class="${S.oiChgVal>=0?'pos':'neg'}">${oiChgStr}</span>) — ${S.oiChgVal>0&&!prDown?'OI crescendo com preço subindo = força compradora confirmada.':S.oiChgVal<0&&prDown?'OI caindo com preço caindo = saída de longs, possível capitulação.':S.oiChgVal>0&&prDown?'OI crescendo com preço caindo = novos longs contra a tendência — risco elevado.':'OI sem direção clara.'}
+    <br><br>
+    <strong>Order Book:</strong> Bids <span class="${bp>=55?'pos':bp<=45?'neg':'neu'}">${bidStr}</span> do volume. ${bp>=60?'Pressão compradora dominante no book — suporte forte.':bp<=40?'Pressão vendedora dominante — resistência no book.':'Book equilibrado.'}
+    <br><br>
+    <strong>Sentimento notícias:</strong> <span class="${ns>0.3?'pos':ns<-0.3?'neg':'neu'}">${ns>0.3?'Majoritariamente bullish':ns<-0.3?'Majoritariamente bearish':'Misto/neutro'}</span>.`
+    .trim();
+
+  // ── ZONAS DE ENTRADA (tabela) ─────────────────────────────────────────
+  const entryRows=[
+    {lbl:'Preço atual',val:fmtP(P),color:S.btcChg>0?'var(--gn)':'var(--rd)'},
+    {lbl:'Zona ideal (Fib 61.8%)',val:fmtP(fibLv618),color:'var(--gn)'},
+    {lbl:'Zona moderada (Fib 38.2%)',val:fmtP(fibLv382),color:'rgba(0,228,159,0.7)'},
+    {lbl:'Bollinger inferior',val:fmtP(bbLow),color:'var(--gn)'},
+    {lbl:'Stop sugerido (−3% do mín.)',val:fmtP(stopRef),color:'var(--rd)'},
+    {lbl:'Alvo (R:R 2:1)',val:fmtP(targetRR2),color:'var(--bl)'},
+    {lbl:'MA200',val:ma200val?fmtP(ma200val):'insuf. dados',color:'rgba(180,142,255,0.9)'},
+  ];
+
+  return{
+    composite,action,actionCls,headline,sub,
+    histScore,momScore,derivScore,sentScore,mriScore,
+    textHistorico,textTecnico,textDerivSent,entryRows,
+    rsiVal,mriVal,lrRatio,fibPos,closestFibR,fr,fc,
+    ma200dist,ma200val,pctFromLo,pctFromHi,
+  };
+}
+
+function renderAnalysis(){
+  const r=computeAnalysis();
+  const loadEl=g('analysisLoading');
+  const contEl=g('analysisContent');
+
+  if(!r){
+    loadEl.style.display='block';contEl.style.display='none';
+    return;
+  }
+  loadEl.style.display='none';contEl.style.display='block';
+
+  // Timestamp
+  g('analysisStamp').textContent='Atualizado: '+new Date().toLocaleTimeString('pt-BR')+
+    ' · Intervalo: '+S.chartInterval+' · '+S.chartData.length+' candles';
+
+  // Score principal
+  const scoreEl=g('verdictScore');
+  scoreEl.textContent=r.composite;
+  scoreEl.style.color=r.composite>=60?'var(--gn)':r.composite>=45?'var(--yw)':'var(--rd)';
+
+  // Veredicto
+  const actEl=g('verdictAction');
+  actEl.textContent=r.action;
+  actEl.className='verdict-action '+r.actionCls;
+  g('verdictHeadline').textContent=r.headline;
+  g('verdictSub').textContent=r.sub;
+
+  // Dimensões
+  function setDim(id,score,desc){
+    const el=g('dim'+id);
+    const bar=g('dim'+id+'Bar');
+    const descEl=g('dim'+id+'Desc');
+    el.textContent=score.toFixed(0);
+    el.style.color=score>=60?'var(--gn)':score>=40?'var(--yw)':'var(--rd)';
+    bar.style.width=score+'%';
+    bar.style.background=score>=60?'var(--gn)':score>=40?'var(--yw)':'var(--rd)';
+    if(descEl)descEl.textContent=desc;
+  }
+
+  const histDesc=r.lrRatio>1.15?'Acima da reg. log. — overextended':r.lrRatio<0.9?'Abaixo da reg. log. — oportunidade hist.':'Próximo do valor histórico justo';
+  const momDesc=r.fc?'Tendência '+(r.fc.slopePctDay>=0?'positiva':'negativa')+' · Prob.alta mensal '+(r.fc.month.probUp*100).toFixed(0)+'%':'Aguardando dados';
+  const derivDesc=r.fr>0.0002?'Funding alto — longs sobreextendidos':r.fr<-0.0001?'Funding negativo — contrarian bullish':'Derivativos neutros';
+  const sentDesc=S.newsSentiment>0.3?'Sentimento positivo — fluxo bullish':S.newsSentiment<-0.3?'Sentimento negativo — bearish':S.bias?'Viés: '+S.bias.dir+' ('+S.bias.conf+'%)':'Neutro';
+  const mriDesc=r.mriVal>70?'Sobrecomprado — reversão provável':r.mriVal<30?'Sobrevendido — entrada hist. favorável':'Zona neutra — sem extremo';
+
+  setDim('Hist',r.histScore,histDesc);
+  setDim('Mom',r.momScore,momDesc);
+  setDim('Deriv',r.derivScore,derivDesc);
+  setDim('Sent',r.sentScore,sentDesc);
+  setDim('Mri',r.mriScore,mriDesc);
+
+  // Textos
+  g('textHistorico').innerHTML=r.textHistorico;
+  g('textTecnico').innerHTML=r.textTecnico;
+  g('textDerivSent').innerHTML=r.textDerivSent;
+
+  // Tabela de zonas
+  g('entryTableBody').innerHTML=r.entryRows.map(row=>`
+    <tr>
+      <td>${row.lbl}</td>
+      <td style="color:${row.color};font-family:var(--dp);font-weight:600">${row.val}</td>
+    </tr>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// SISTEMA DE AJUDA — modal com explicação de cada painel
+// ═══════════════════════════════════════════════════════════════════════
+const HELP_DATA = {
+  preco:{
+    icon:'📈', color:'#f7931a', title:'Preço BTC em Tempo Real',
+    subtitle:'Painel de Preço Spot',
+    body:`<div class="modal-section"><div class="modal-section-title">O que mostra</div>
+O preço atual do Bitcoin no mercado à vista (spot), atualizado em <strong>tempo real</strong> via WebSocket direto da Binance. O valor muda a cada negociação — sem delay.
+</div>
+<div class="modal-section"><div class="modal-section-title">Como ler</div>
+<p>O preço grande é o par ativo (BRL ou USDT). Abaixo aparece o equivalente no outro par.</p>
+<p>A cor <span class="mtag tg">verde</span> indica subida e <span class="mtag tr">vermelho</span> queda em relação à última leitura.</p>
+<p>O badge de variação mostra a mudança percentual nas últimas 24 horas. A miniatura (sparkline) mostra a tendência recente de preço desde que a página foi aberta.</p>
+</div>
+<div class="modal-section"><div class="modal-section-title">MIN · MAX · VOL 24H</div>
+Mínimo e máximo atingido nas últimas 24 horas. Volume é o total negociado em dólares — valores altos indicam maior liquidez e relevância do movimento.
+</div>`
+  },
+
+  funding:{
+    icon:'⚡', color:'#ffd84d', title:'Funding Rate — Futuros Perpétuos',
+    subtitle:'Custo de Manter Posição Alavancada',
+    body:`<div class="modal-section"><div class="modal-section-title">O que é Funding Rate</div>
+É um pagamento periódico (a cada 8 horas) entre quem está comprado (<em>long</em>) e vendido (<em>short</em>) nos contratos perpétuos da Binance. Serve para manter o preço futuro ancorado ao preço spot.
+</div>
+<div class="modal-section"><div class="modal-section-title">Como interpretar a barra</div>
+<p><span class="mtag tr">Barra à direita (vermelho)</span> — Longs pagam Shorts. Mercado mais comprado, demanda de alta. Funding positivo.</p>
+<p><span class="mtag tg">Barra à esquerda (verde)</span> — Shorts pagam Longs. Mercado mais vendido, pressão baixista dominante. Funding negativo — sinal contrarian de compra.</p>
+</div>
+<div class="modal-section"><div class="modal-section-title">Valores de referência</div>
+<p>&gt; <strong>+0.01%/8h</strong> (≈ +10% a.a.) → Longs overextendidos, risco de liquidação em cascata</p>
+<p><strong>0% a ±0.005%</strong> → Mercado equilibrado, neutro</p>
+<p>&lt; <strong>−0.01%/8h</strong> → Shorts dominam — historicamente favorável a entradas de compra</p>
+</div>
+<div class="modal-section"><div class="modal-section-title">Open Interest (OI)</div>
+Total de contratos abertos em USD. OI crescendo + preço subindo = força compradora confirmada. OI caindo + preço caindo = liquidação/desalavancagem.
+</div>`
+  },
+
+  mercado:{
+    icon:'🌐', color:'#4a9eff', title:'Painel de Mercado',
+    subtitle:'Contexto Geral de Preços e Dominância',
+    body:`<div class="modal-section"><div class="modal-section-title">O que mostra</div>
+Visão geral do mercado crypto: preço do BTC nos dois pares (USD e BRL), preço do ETH, cotação dólar e dominância estimada do Bitcoin.
+</div>
+<div class="modal-section"><div class="modal-section-title">Dominância BTC</div>
+<p>Percentual estimado do BTC no valor total do mercado crypto. Calculado com base nos preços BTC e ETH (que juntos representam a maior fatia).</p>
+<p><span class="mtag tg">Dominância alta (&gt;60%)</span> → capital concentrado no Bitcoin, altcoins em queda relativa</p>
+<p><span class="mtag ty">Dominância baixa (&lt;45%)</span> → possível "altseason" — capital migrando para outras moedas</p>
+</div>
+<div class="modal-section"><div class="modal-section-title">USD / BRL</div>
+Cotação em tempo real do dólar. Essencial para quem opera em reais — um dólar mais caro significa BTC mais caro em BRL, mesmo sem o preço em USD mudar.
+</div>`
+  },
+
+  grafico:{
+    icon:'📊', color:'#f7931a', title:'Gráfico Histórico de Preço',
+    subtitle:'Candlestick + Indicadores Técnicos',
+    body:`<div class="modal-section"><div class="modal-section-title">Velas (Candlestick)</div>
+Cada vela representa um período. <span class="mtag tg">Verde</span> = fechou acima da abertura (alta). <span class="mtag tr">Vermelha</span> = fechou abaixo (queda). O pavio mostra a máxima e mínima do período. As barras no rodapé são o volume negociado.
+</div>
+<div class="modal-section"><div class="modal-section-title">Médias Móveis</div>
+<p><span class="mtag to">MA 20</span> — Média dos últimos 20 períodos. Tendência de curto prazo.</p>
+<p><span class="mtag tb">MA 50</span> — Média dos últimos 50 períodos. Tendência de médio prazo.</p>
+<p><span style="color:#b48eff" class="mtag" style="background:rgba(180,142,255,0.1)">MA 200</span> — Média dos últimos 200 períodos. O grande divisor: preço acima = tendência de alta estrutural.</p>
+<p>Quando MA20 cruza acima da MA50 → <em>Golden Cross</em> (sinal bullish). Quando cruza abaixo → <em>Death Cross</em> (sinal bearish).</p>
+</div>
+<div class="modal-section"><div class="modal-section-title">Regressão Logarítmica (~ LOG)</div>
+Curva verde tracejada que representa o "preço justo histórico" do BTC calculado por mínimos quadrados em escala logarítmica. Preço muito acima = sobrecomprado historicamente. Muito abaixo = oportunidade histórica.
+</div>
+<div class="modal-section"><div class="modal-section-title">Fibonacci (📐 FIB)</div>
+Níveis de suporte/resistência calculados entre o topo e o fundo do período visível. Os níveis <strong>38.2%</strong> e <strong>61.8%</strong> (golden ratio) são os mais respeitados — onde correções tendem a parar antes de retomar a tendência.
+</div>
+<div class="modal-section"><div class="modal-section-title">Bandas de Bollinger (〰 BB)</div>
+Faixa roxa ao redor do preço (±2 desvios-padrão da MA20). Preço tocando a banda inferior = sobrevenda de curto prazo. Tocando a superior = sobrecompra. Bandas se estreitando = período de baixa volatilidade, geralmente precede um grande movimento.
+</div>
+<div class="modal-section"><div class="modal-section-title">Topos ▼ e Fundos ▲</div>
+Marcações automáticas de pivôs — pontos onde o preço atingiu um máximo local (topo amarelo) ou mínimo local (fundo azul). Úteis para identificar zonas de suporte e resistência.
+</div>`
+  },
+
+  mri:{
+    icon:'🔁', color:'#00e49f', title:'Mean Reversion Index (MRI)',
+    subtitle:'Índice de Reversão à Média — 0 a 100',
+    body:`<div class="modal-section"><div class="modal-section-title">O que é Mean Reversion</div>
+A ideia central é que preços tendem a voltar à média histórica. Quando o BTC sobe muito rápido, a probabilidade de correção aumenta. Quando cai muito, aumenta a probabilidade de recuperação. O MRI mede isso em 3 indicadores combinados.
+</div>
+<div class="modal-section"><div class="modal-section-title">Três componentes</div>
+<p><span class="mtag tb">RSI-14 (azul)</span> — Velocidade do movimento. &lt;30 = oversold, &gt;70 = overbought.</p>
+<p><span style="background:rgba(180,142,255,0.1);color:#b48eff" class="mtag">Z-Score 60p (roxo)</span> — Quantos desvios-padrão o preço está da média de 60 períodos. Valores extremos indicam movimentos estatisticamente raros.</p>
+<p><span class="mtag to">Dist. MA200 (laranja)</span> — % acima ou abaixo da média de 200 períodos. Muito acima = sobreextendido.</p>
+</div>
+<div class="modal-section"><div class="modal-section-title">Leitura do MRI composto (linha grossa)</div>
+<p><span class="mtag tr">&gt; 70 — SOBRECOMPRADO</span> Reversão ou consolidação provável. Cautela em entradas.</p>
+<p><span class="mtag ty">40 – 70 — NEUTRO / AQUECIDO</span> Momentum positivo sem extremo claro.</p>
+<p><span class="mtag tg">&lt; 30 — SOBREVENDIDO</span> Historicamente as melhores janelas de entrada de médio prazo.</p>
+</div>`
+  },
+
+  orderbook:{
+    icon:'📖', color:'#00e49f', title:'Pressão de Compra vs Venda',
+    subtitle:'Order Book — 100 Níveis de Profundidade',
+    body:`<div class="modal-section"><div class="modal-section-title">O que é Order Book</div>
+Lista de todas as ordens de compra (bids) e venda (asks) abertas na exchange. Mostramos os 100 melhores níveis de cada lado — o suficiente para entender onde está a pressão real do mercado.
+</div>
+<div class="modal-section"><div class="modal-section-title">A barra visual</div>
+<p><span class="mtag tg">Verde (esquerda)</span> — Volume total de ordens de compra (bids). Quanto maior, mais compradores esperando.</p>
+<p><span class="mtag tr">Vermelho (direita)</span> — Volume total de ordens de venda (asks). Quanto maior, mais resistência acima.</p>
+<p>Bids &gt; 60% = pressão compradora dominante. Bids &lt; 40% = vendedores controlam.</p>
+</div>
+<div class="modal-section"><div class="modal-section-title">Razão Bid/Ask e Spread</div>
+<p><strong>Razão &gt; 1</strong> → mais volume de compra que venda → sinal bullish de curto prazo</p>
+<p><strong>Spread</strong> → diferença entre melhor bid e melhor ask. Spread pequeno = alta liquidez. Spread grande = mercado menos eficiente.</p>
+</div>
+<div class="modal-section"><div class="modal-section-title">Vencedor do Dia</div>
+Média acumulada das amostras coletadas desde que a página foi aberta. Indica a tendência de pressão ao longo do dia — mais confiável que uma leitura pontual.
+</div>`
+  },
+
+  forecast:{
+    icon:'🔮', color:'#b48eff', title:'Previsão Estatística de Preço',
+    subtitle:'Modelo GBM Log-Normal · Não é previsão do futuro',
+    body:`<div class="modal-section"><div class="modal-section-title">Como funciona</div>
+Usa o modelo <strong>Geometric Brownian Motion (GBM)</strong> — o mesmo usado em finanças quantitativas e precificação de opções (Black-Scholes). Calcula a distribuição de probabilidade de preços futuros com base em 5 parâmetros históricos: drift (tendência), volatilidade, z-score Bollinger, regressão linear e ajuste de média.
+</div>
+<div class="modal-section"><div class="modal-section-title">O que significa cada número</div>
+<p><strong>Intervalo 90%</strong> → Em 90% dos cenários históricos similares, o preço ficou entre esses dois valores.</p>
+<p><strong>Mediana</strong> → O preço mais provável — nem otimista, nem pessimista.</p>
+<p><strong>Prob. de alta</strong> → Probabilidade calculada de o preço estar acima do atual no período.</p>
+</div>
+<div class="modal-section"><div class="modal-section-title">⚠ Limitações importantes</div>
+<p>Mercados não são aleatórios — eventos externos (regulação, macro, hack) podem invalidar qualquer modelo.</p>
+<p>Previsões de curto prazo (dia/semana) têm <strong>muito mais incerteza</strong> que as de longo prazo.</p>
+<p>Use como <em>referência de probabilidade</em>, nunca como certeza.</p>
+</div>`
+  },
+
+  noticias:{
+    icon:'📰', color:'#4a9eff', title:'Fluxo de Notícias — Bitcoin',
+    subtitle:'Notícias em tempo real com análise de sentimento',
+    body:`<div class="modal-section"><div class="modal-section-title">Fonte das notícias</div>
+Buscamos automaticamente nas principais fontes de notícias crypto (CryptoCompare, CoinGecko, CoinDesk) e filtramos apenas conteúdo relacionado ao Bitcoin. Atualiza a cada 5 minutos.
+</div>
+<div class="modal-section"><div class="modal-section-title">Análise de sentimento</div>
+<p><span class="mtag tg">alta (bullish)</span> — Notícias positivas: adoção, aprovações, alta de preço, entrada institucional.</p>
+<p><span class="mtag tr">baixa (bearish)</span> — Notícias negativas: queda, regulação restritiva, hack, liquidações.</p>
+<p><span class="mtag ty">neutro</span> — Informações factuais sem direção clara.</p>
+<p>O sentimento das notícias é um dos 5 fatores que compõem o Viés Direcional.</p>
+</div>
+<div class="modal-section"><div class="modal-section-title">Tradução e links</div>
+Clique em <strong>🇧🇷 Traduzir</strong> para ver os títulos em português via Google Translate. Clique em qualquer notícia para abrir o artigo original na fonte. O ícone ↗ indica que há link disponível.
+</div>`
+  },
+
+  vies:{
+    icon:'🧭', color:'#ffd84d', title:'Viés Direcional',
+    subtitle:'Score algorítmico de direção do mercado',
+    body:`<div class="modal-section"><div class="modal-section-title">O que é</div>
+Um algoritmo que combina 5 fontes de dados para calcular se o mercado tende mais para alta (LONG), baixa (SHORT) ou indefinição (NEUTRO). O percentual de confiança indica quão forte é o sinal.
+</div>
+<div class="modal-section"><div class="modal-section-title">Os 5 fatores</div>
+<p><strong>1. Funding Rate</strong> — Funding negativo = shorts pagando = contrarian bullish. Funding muito positivo = longs overextendidos = risco.</p>
+<p><strong>2. OI Δ 24h</strong> — Open interest crescendo com preço subindo confirma força. Crescendo com preço caindo = novos longs arriscados.</p>
+<p><strong>3. Tendência Preço</strong> — Variação percentual nas últimas 24h. Peso menor para evitar reatividade excessiva.</p>
+<p><strong>4. Sentimento News</strong> — Média do sentimento das últimas notícias coletadas.</p>
+<p><strong>5. Pressão Order Book</strong> — Razão bids/asks do order book em tempo real.</p>
+</div>
+<div class="modal-section"><div class="modal-section-title">Como usar</div>
+<p><span class="mtag tg">LONG com alta confiança</span> → múltiplos fatores apontam para cima. Favorável a entradas.</p>
+<p><span class="mtag tr">SHORT com alta confiança</span> → múltiplos fatores bearish. Cautela ou hedge.</p>
+<p><span class="mtag ty">NEUTRO</span> → sinais divididos. Aguardar definição.</p>
+<p>Não opere <em>só</em> com base no viés — use em conjunto com os outros painéis.</p>
+</div>`
+  },
+
+  analise:{
+    icon:'⬡', color:'#f7931a', title:'Análise Técnica Completa',
+    subtitle:'Score composto de todos os indicadores',
+    body:`<div class="modal-section"><div class="modal-section-title">O que é</div>
+Um painel que lê <em>todos</em> os dados do terminal em tempo real — regressão logarítmica, Fibonacci, MRI, funding, OI, order book, sentimento e forecast — e calcula um score único de 0 a 100 com veredicto de ação.
+</div>
+<div class="modal-section"><div class="modal-section-title">As 5 dimensões (pesos)</div>
+<p><strong>Posição Histórica (25%)</strong> — Onde o preço está vs regressão log, Fibonacci 5A e MA200.</p>
+<p><strong>Momentum / Tendência (20%)</strong> — Slope da tendência, variação 24h, Bollinger z-score, probabilidade mensal.</p>
+<p><strong>Derivativos (25%)</strong> — Funding rate, variação de OI, pressão do order book.</p>
+<p><strong>Sentimento (15%)</strong> — Notícias + viés direcional composto.</p>
+<p><strong>Reversão à Média / MRI (15%)</strong> — RSI, Z-Score e distância da MA200 invertidos (baixo MRI = boa entrada).</p>
+</div>
+<div class="modal-section"><div class="modal-section-title">Escala de veredictos</div>
+<p><span class="mtag tg">≥ 72 — COMPRAR</span> → Confluência forte de múltiplos sinais.</p>
+<p><span class="mtag" style="background:rgba(0,228,159,0.06);color:#7fffcc">60–71 — ACUMULAR</span> → DCA (aportes parcelados) recomendado.</p>
+<p><span class="mtag ty">45–59 — NEUTRO</span> → Aguardar rompimento de suporte/resistência.</p>
+<p><span class="mtag" style="background:rgba(255,165,0,0.1);color:#ffb347">32–44 — AGUARDAR</span> → Condições desfavoráveis para novos aportes.</p>
+<p><span class="mtag tr">&lt; 32 — EVITAR</span> → Sinais majoritariamente bearish.</p>
+</div>
+<div class="modal-section"><div class="modal-section-title">Zonas de entrada</div>
+Calculadas com base em Fibonacci, Bollinger inferior e mínimos recentes. O <strong>Stop Loss</strong> sugerido é −3% abaixo do mínimo de 14 períodos. O <strong>Alvo</strong> usa risco/retorno 2:1.
+</div>`
+  },
+  holders:{
+    icon:'🏦', color:'#00e49f', title:'Holders LTH vs STH — Comportamento de Mercado',
+    subtitle:'Proxy de Entradas e Saídas por Tipo de Holder',
+    body:`<div class="modal-section"><div class="modal-section-title">O que são LTH e STH</div>
+<p><span class="mtag tg">LTH (Long-Term Holders)</span> — Investidores que seguram BTC por períodos longos (tipicamente +155 dias). São considerados "mãos fortes" — compram em quedas e raramente entram em pânico.</p>
+<p><span class="mtag tr">STH (Short-Term Holders)</span> — Especuladores e traders de curto prazo. Compram em altas e vendem em quedas (pânico). São o principal motor de capitulações.</p>
+</div>
+<div class="modal-section"><div class="modal-section-title">Como os scores são calculados (proxy)</div>
+<p>Como dados reais de wallets exigem APIs on-chain pagas (Glassnode, etc.), o painel usa um <em>proxy comportamental</em> baseado nos klines da Binance:</p>
+<p>— <strong>LTH Score positivo</strong>: preço caindo + volume alto = compradores de fundo (comportamento típico de LTH)</p>
+<p>— <strong>STH Score positivo</strong>: queda rápida e intensa em poucos períodos = pânico de curto prazo</p>
+</div>
+<div class="modal-section"><div class="modal-section-title">O gráfico em duas faixas</div>
+<p><strong>Faixa superior (60%)</strong> — Preço BTC (laranja) + barras de comportamento. Barras <span class="mtag tg">verdes</span> = acumulação LTH. Barras <span class="mtag tr">vermelhas</span> = pânico STH. Quanto mais escura e alta a barra, mais intenso o evento.</p>
+<p><strong>Faixa inferior (40%)</strong> — <em>Accumulation Index</em> (linha azul): saldo líquido LTH vs STH. Acima de zero = LTH dominam. Abaixo = STH dominam.</p>
+<p><strong>Faixas de preço horizontais</strong> — Níveis psicológicos e de suporte/resistência histórico. As cores indicam força do nível.</p>
+</div>
+<div class="modal-section"><div class="modal-section-title">Os 5 cards de estatísticas</div>
+<p><strong>LTH Pressão Compra</strong> — Score médio do período. Positivo = LTH comprando, negativo = distribuindo.</p>
+<p><strong>STH Pressão Venda</strong> — Quanto maior, mais especuladores venderam em pânico.</p>
+<p><strong>Dominância LTH %</strong> — % da atividade total que veio de LTH. Acima de 55% = mercado nas mãos de quem aguenta.</p>
+<p><strong>Índice de Acumulação</strong> — Resumo: &gt;0.10 = acumulação forte · &lt;-0.10 = distribuição forte.</p>
+<p><strong>Capitulação STH</strong> — Eventos onde o pânico de curto prazo passou de 2σ — eventos raros que marcam fundos históricos.</p>
+</div>
+<div class="modal-section"><div class="modal-section-title">Zoom e navegação</div>
+<p><strong>Tudo / ½ / 1× / 2× / 4× / 8×</strong> — controla o zoom horizontal. Em zoom alto o canvas expande e aparece barra de rolagem.</p>
+<p><strong>Ctrl + scroll</strong> no gráfico para zoom rápido.</p>
+<p><strong>Altura P/M/G/XG</strong> — controla a altura do painel para análise mais confortável.</p>
+</div>`
+  },
+
+};
+
+function showHelp(key){
+  const d=HELP_DATA[key];
+  if(!d)return;
+  const o=document.getElementById('helpOverlay');
+  document.getElementById('helpBar').style.background=d.color;
+  document.getElementById('helpIcon').textContent=d.icon;
+  document.getElementById('helpIcon').style.background=d.color+'22';
+  document.getElementById('helpTitle').textContent=d.title;
+  document.getElementById('helpSubtitle').textContent=d.subtitle;
+  document.getElementById('helpBody').innerHTML=d.body;
+  o.classList.add('open');
+  document.body.style.overflow='hidden';
+}
+
+function closeHelp(ev){
+  // Fecha se clicar no overlay (fora da caixa) ou no botão fechar
+  if(ev&&ev.target!==document.getElementById('helpOverlay'))return;
+  document.getElementById('helpOverlay').classList.remove('open');
+  document.body.style.overflow='';
+}
+
+// Fecha com ESC
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')closeHelp();
+});
+
+// ═══════════════════════════════════════════════════════════════════════
+// TIMEFRAME BUTTONS
+// ═══════════════════════════════════════════════════════════════════════
+document.querySelectorAll('.tf-btn[data-interval]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tf-btn[data-interval]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    S.chartInterval=btn.dataset.interval;
+    S.chartLimit=parseInt(btn.dataset.limit);
+    loadChart(S.chartInterval,S.chartLimit);
+  });
+});
+
+// Chart zoom buttons
+document.querySelectorAll('[data-czoom]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('[data-czoom]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    S.chartZoom=parseFloat(btn.dataset.czoom);
+    if(S.chartData.length) drawChart();
+    const zi=g('chartZoomInfo');
+    if(zi) zi.textContent=S.chartZoom<=1?'Ctrl+scroll':'← scroll →';
+  });
+});
+
+// Chart height buttons
+document.querySelectorAll('[data-cheight]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('[data-cheight]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    S.chartHeight=parseInt(btn.dataset.cheight);
+    if(S.chartData.length) drawChart();
+  });
+});
+
+// Ctrl+scroll on chart
+(function(){
+  const sw=g('chartScrollWrap');
+  if(!sw) return;
+  sw.addEventListener('wheel',ev=>{
+    if(!ev.ctrlKey&&!ev.metaKey) return;
+    ev.preventDefault();
+    const zooms=[0.25,0.5,1,2,4,8];
+    let idx=zooms.findIndex(z=>z>=S.chartZoom);
+    if(idx===-1) idx=zooms.length-1;
+    idx=Math.max(0,Math.min(zooms.length-1,idx+(ev.deltaY>0?-1:1)));
+    S.chartZoom=zooms[idx];
+    document.querySelectorAll('[data-czoom]').forEach(b=>{
+      b.classList.toggle('active',parseFloat(b.dataset.czoom)===S.chartZoom);
+    });
+    if(S.chartData.length) drawChart();
+    const zi=g('chartZoomInfo');
+    if(zi) zi.textContent=S.chartZoom<=1?'Ctrl+scroll':'← scroll →';
+  },{passive:false});
+})();
+
+// ═══════════════════════════════════════════════════════════════════════
+// RESIZE
+// ═══════════════════════════════════════════════════════════════════════
+let resizeTimeout;
+window.addEventListener('resize',()=>{
+  clearTimeout(resizeTimeout);
+  resizeTimeout=setTimeout(()=>{
+    if(S.chartData.length){drawChart();drawMRI();}
+    if(H_STATE.closes.length) drawHoldersChart(H_STATE.data,H_STATE.lthScore,H_STATE.sthScore,H_STATE.accIdx,H_STATE.closes);
+  },180);
+});
+
+// ═══════════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════════
+connectWS();
+
+fetchUsdBrl();
+setInterval(fetchUsdBrl,60000);
+
+fetchFunding();
+setInterval(fetchFunding,30000);
+
+// Notícias: começa imediatamente
+// Notícias — inicia imediatamente, scheduleNextFetch controla os ciclos seguintes
+fetchNews();
+
+// Order book: a cada 5s
+fetchOrderBook();
+setInterval(fetchOrderBook,5000);
+
+requestAnimationFrame(()=>loadChart(S.chartInterval,S.chartLimit));
+
+// Holders panel
+initHoldersBtns();
+loadHoldersData();
+
+// Simulador — listeners do campo de entrada
+(function(){
+  const inp=g('simInput');
+  // Ao digitar: registra snapshot (horário + preço de entrada) e renderiza
+  inp.addEventListener('input',()=>{
+    simSnapshot();     // captura o momento exato da digitação
+    renderSimulator(); // exibe imediatamente
+  });
+  // Formatação ao sair do campo
+  inp.addEventListener('blur',()=>{
+    const v=parseFloat(inp.value.replace(/\./g,'').replace(',','.'))||'';
+    if(v) inp.value=Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2});
+  });
+  // Remove formatação ao entrar (para permitir edição)
+  inp.addEventListener('focus',()=>{
+    const v=parseFloat(inp.value.replace(/\./g,'').replace(',','.'))||'';
+    if(v) inp.value=v;
+  });
+})();
+</script>
+</body>
+</html>
